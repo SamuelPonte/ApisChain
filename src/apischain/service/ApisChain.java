@@ -221,11 +221,21 @@ public class ApisChain {
     private String nextId(CredentialType type) throws Exception {
         String prefix;
         switch (type) {
-            case REGISTO_APICULTOR -> prefix = "AP-";
-            case REGISTO_APIARIO -> prefix = "APIARIO-";
-            case LOTE -> prefix = "LOTE-";
-            case ANALISE_LOTE -> prefix = "AN-";
-            default -> prefix = "DOP-";
+            case REGISTO_APICULTOR:
+                prefix = "AP-";
+                break;
+            case REGISTO_APIARIO:
+                prefix = "APIARIO-";
+                break;
+            case LOTE:
+                prefix = "LOTE-";
+                break;
+            case ANALISE_LOTE:
+                prefix = "AN-";
+                break;
+            default:
+                prefix = "DOP-";
+                break;
         }
         int n = 1;
         while (ApisChainServices.getCredential(prefix + String.format("%04d", n), poa.getChain()) != null) {

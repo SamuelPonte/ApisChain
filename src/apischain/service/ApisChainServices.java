@@ -80,9 +80,11 @@ public class ApisChainServices {
         }
         // 2. apicultor registado pela DGAV?
         for (Transaction t : getTransactions(chain)) {
-            if (t instanceof IssueCredentialTx c && c.getCredentialType().equals("REGISTO_APICULTOR")
-                    && c.getSubject().equals(did)) {
-                return c.getSubjectKey();
+            if (t instanceof IssueCredentialTx) {
+                IssueCredentialTx c = (IssueCredentialTx) t;
+                if (c.getCredentialType().equals("REGISTO_APICULTOR") && c.getSubject().equals(did)) {
+                    return c.getSubjectKey();
+                }
             }
         }
         return null;
@@ -103,9 +105,12 @@ public class ApisChainServices {
             }
         }
         for (Transaction t : getTransactions(chain)) {
-            if (t instanceof IssueCredentialTx c && c.getCredentialType().equals("REGISTO_APICULTOR")
-                    && c.getSubject().equals(did) && !isRevoked(c.getCredentialId(), chain)) {
-                return "APICULTOR";
+            if (t instanceof IssueCredentialTx) {
+                IssueCredentialTx c = (IssueCredentialTx) t;
+                if (c.getCredentialType().equals("REGISTO_APICULTOR") && c.getSubject().equals(did)
+                        && !isRevoked(c.getCredentialId(), chain)) {
+                    return "APICULTOR";
+                }
             }
         }
         return null;
@@ -119,8 +124,11 @@ public class ApisChainServices {
      */
     public static IssueCredentialTx getCredential(String credentialId, BlockChain chain) throws Exception {
         for (Transaction t : getTransactions(chain)) {
-            if (t instanceof IssueCredentialTx c && c.getCredentialId().equals(credentialId)) {
-                return c;
+            if (t instanceof IssueCredentialTx) {
+                IssueCredentialTx c = (IssueCredentialTx) t;
+                if (c.getCredentialId().equals(credentialId)) {
+                    return c;
+                }
             }
         }
         return null;
@@ -135,8 +143,11 @@ public class ApisChainServices {
     public static List<IssueCredentialTx> getCredentialsAbout(String subject, BlockChain chain) throws Exception {
         List<IssueCredentialTx> list = new ArrayList<>();
         for (Transaction t : getTransactions(chain)) {
-            if (t instanceof IssueCredentialTx c && c.getSubject().equals(subject)) {
-                list.add(c);
+            if (t instanceof IssueCredentialTx) {
+                IssueCredentialTx c = (IssueCredentialTx) t;
+                if (c.getSubject().equals(subject)) {
+                    list.add(c);
+                }
             }
         }
         return list;
@@ -150,8 +161,11 @@ public class ApisChainServices {
      */
     public static boolean isRevoked(String credentialId, BlockChain chain) throws Exception {
         for (Transaction t : getTransactions(chain)) {
-            if (t instanceof RevokeTx r && r.getCredentialId().equals(credentialId)) {
-                return true;
+            if (t instanceof RevokeTx) {
+                RevokeTx r = (RevokeTx) t;
+                if (r.getCredentialId().equals(credentialId)) {
+                    return true;
+                }
             }
         }
         return false;
@@ -171,7 +185,8 @@ public class ApisChainServices {
      */
     public static void validate(Transaction tx, BlockChain chain) throws Exception {
         // 1. a génese só entra numa cadeia vazia, assinada por uma das autoridades que declara
-        if (tx instanceof GenesisTx g) {
+        if (tx instanceof GenesisTx) {
+            GenesisTx g = (GenesisTx) tx;
             if (chain.getSize() > 0) {
                 throw new Exception("A cadeia já tem génese");
             }
@@ -197,9 +212,10 @@ public class ApisChainServices {
         }
         // 3. regras de cada tipo
         String role = getRole(tx.getAuthor(), chain);
-        if (tx instanceof IssueCredentialTx c) {
-            validateIssue(c, role, chain);
-        } else if (tx instanceof RevokeTx r) {
+        if (tx instanceof IssueCredentialTx) {
+            validateIssue((IssueCredentialTx) tx, role, chain);
+        } else if (tx instanceof RevokeTx) {
+            RevokeTx r = (RevokeTx) tx;
             if (!"DGAV".equals(role)) {
                 throw new Exception("Só a DGAV pode revogar credenciais");
             }
@@ -222,11 +238,21 @@ public class ApisChainServices {
         // 1. quem pode emitir cada tipo
         String needed;
         switch (type) {
-            case "REGISTO_APICULTOR", "REGISTO_APIARIO" -> needed = "DGAV";
-            case "LOTE" -> needed = "APICULTOR";
-            case "ANALISE_LOTE" -> needed = "LAB";
-            case "CERTIFICADO_ORIGEM" -> needed = "DOP";
-            default -> throw new Exception("Tipo de credencial desconhecido: " + type);
+            case "REGISTO_APICULTOR":
+            case "REGISTO_APIARIO":
+                needed = "DGAV";
+                break;
+            case "LOTE":
+                needed = "APICULTOR";
+                break;
+            case "ANALISE_LOTE":
+                needed = "LAB";
+                break;
+            case "CERTIFICADO_ORIGEM":
+                needed = "DOP";
+                break;
+            default:
+                throw new Exception("Tipo de credencial desconhecido: " + type);
         }
         if (!needed.equals(role)) {
             throw new Exception("Só " + needed + " pode emitir " + type + " (o autor tem o papel " + role + ")");

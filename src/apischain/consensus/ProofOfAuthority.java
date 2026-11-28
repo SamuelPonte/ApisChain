@@ -85,8 +85,12 @@ public class ProofOfAuthority {
      */
     public synchronized Block addTransaction(Transaction tx) throws Exception {
         // 1. as autoridades: da génese que está na cadeia, ou da própria transação de génese
-        List<Authority> authorities = (tx instanceof GenesisTx g)
-                ? g.getAuthorities() : ApisChainServices.getAuthorities(chain);
+        List<Authority> authorities;
+        if (tx instanceof GenesisTx) {
+            authorities = ((GenesisTx) tx).getAuthorities();
+        } else {
+            authorities = ApisChainServices.getAuthorities(chain);
+        }
         // 2. regras dos validadores (lança exceção se a transação for recusada)
         ApisChainServices.validate(tx, chain);
         // 3. o proponente da vez cria o bloco e assina o hash
