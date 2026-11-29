@@ -2,258 +2,258 @@
 //::  ApisChain · Certificação descentralizada da origem do mel             ::://
 //::  Computação Distribuída 2026/2027 · ESTT · Instituto Politécnico Tomar ::://
 //::  Samuel Ponte (27227) e André Vassalo (27454)                          ::://
-//::  Baseado em templarCoin.ui.TemplarLogin do Templar2026_DigitalID       ::://
+//::  Baseado em templarCoin.ui.TemplarLogin do Templar2026                 ::://
 //::  (Prof. António Manso, 2026)                                           ::://
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::://
 package apischain.gui;
 
 import apischain.identity.DigitalID;
 import apischain.identity.Role;
-import apischain.service.Actor;
-import apischain.service.DemoData;
-import java.awt.BorderLayout;
-import java.awt.GridLayout;
-import java.io.File;
-import java.util.ArrayList;
-import java.util.List;
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JComboBox;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
+import apischain.service.ApisChain;
+import java.security.PrivateKey;
 import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JPasswordField;
-import javax.swing.JTabbedPane;
-import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 
 /**
- * Ecrã de entrada: cada interveniente escolhe quem é e dá a palavra-passe da
- * sua chave privada; também se podem criar apicultores e lojas novos.
+ * Ecrã de entrada da ApisChain, com dois separadores (como o TemplarLogin):
+ * 1. Entrar: nome e palavra-passe; abre o painel com a sessão desse interveniente.
+ *    O consumidor entra sem chave, só para verificar;
+ * 2. Criar chaves: cria as chaves de um apicultor novo (a DGAV regista-o depois).
  *
- * Diferenças face ao TemplarLogin do professor:
- * 1. a lista de intervenientes vem das identidades em data/keys (DigitalID);
- * 2. ao abrir, prepara a demonstração (chaves, 4 nós, cadeia) numa thread;
- * 3. a palavra-passe é lida numa thread, porque decifrar a chave demora;
- * 4. depois de sair de uma sessão volta-se a este ecrã (trocar de interveniente
- *    sem fechar o programa, para a demonstração num só computador).
- *
- * Interface escrita à mão (sem editor de formulários), com layouts simples.
+ * Diferenças face ao TemplarLogin:
+ * 1. ao abrir, prepara a ApisChain numa thread (na primeira vez cria as chaves
+ *    das autoridades e o bloco de génese);
+ * 2. decifrar a chave privada também corre numa thread (o PBKDF2 é lento);
+ * 3. ao sair do painel (trocar de interveniente) volta-se a este ecrã.
  */
-public class LoginFrame extends JFrame {
+public class LoginFrame extends javax.swing.JFrame {
 
-    private final String folder;      // pasta da demonstração (data)
-    private final String keysFolder;  // pasta das chaves (data/keys)
-    private DemoData demo;            // rede, serviço e cenário base (null até estar pronto)
-    private final List<String> actorNames = new ArrayList<>(); // nomes pela ordem da lista
-
-    // componentes do separador "Entrar"
-    private final JComboBox<String> cbActors = new JComboBox<>();
-    private final JPasswordField txtPassword = new JPasswordField(16);
-    private final JButton btLogin = new JButton("Entrar");
-    private final JButton btConsumer = new JButton("Entrar como consumidor (sem chave)");
-    // componentes do separador "Criar interveniente"
-    private final JTextField txtNewName = new JTextField(16);
-    private final JComboBox<Role> cbNewRole = new JComboBox<>(new Role[]{Role.APICULTOR, Role.LOJA});
-    private final JPasswordField txtNewPass1 = new JPasswordField(16);
-    private final JPasswordField txtNewPass2 = new JPasswordField(16);
-    private final JButton btCreate = new JButton("Criar");
-    // estado da preparação, em baixo
-    private final JLabel lbStatus = new JLabel(" ");
+    private ApisChain apisChain;  // serviço (null enquanto a abrir)
 
     /**
-     * @param folder pasta da demonstração, por exemplo "data"
+     * Cria o ecrã e abre a ApisChain numa thread.
      */
-    public LoginFrame(String folder) {
-        this.folder = folder;
-        this.keysFolder = new File(folder, "keys").getPath();
+    public LoginFrame() {
         initComponents();
         setLocationRelativeTo(null);
-        loadDemo();
+        lblStatus.setText("A abrir a ApisChain...");
+        new Thread(() -> {
+            try {
+                ApisChain a = new ApisChain("data");
+                SwingUtilities.invokeLater(() -> {
+                    apisChain = a;
+                    lblStatus.setText("Pronta. Autoridades: DGAV, Laboratorio e Certificador-DOP (palavra-passe "
+                            + ApisChain.PASSWORD + ")");
+                });
+            } catch (Exception ex) {
+                SwingUtilities.invokeLater(() -> lblStatus.setText("Erro ao abrir: " + ex.getMessage()));
+            }
+        }).start();
     }
 
     /**
-     * Monta o ecrã: dois separadores, como no TemplarLogin.
+     * This method is called from within the constructor to initialize the form.
+     * WARNING: Do NOT modify this code. The content of this method is always
+     * regenerated by the Form Editor.
      */
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
+
+        jTabbedPane1 = new javax.swing.JTabbedPane();
+        pnlLogin = new javax.swing.JPanel();
+        jLabel1 = new javax.swing.JLabel();
+        txtName = new javax.swing.JTextField();
+        jLabel2 = new javax.swing.JLabel();
+        txtPassword = new javax.swing.JPasswordField();
+        btConsumer = new javax.swing.JButton();
+        btLogin = new javax.swing.JButton();
+        pnlRegister = new javax.swing.JPanel();
+        jLabel3 = new javax.swing.JLabel();
+        txtNewName = new javax.swing.JTextField();
+        jLabel4 = new javax.swing.JLabel();
+        txtNewPass1 = new javax.swing.JPasswordField();
+        jLabel5 = new javax.swing.JLabel();
+        txtNewPass2 = new javax.swing.JPasswordField();
+        jLabel6 = new javax.swing.JLabel();
+        btCreate = new javax.swing.JButton();
+        lblStatus = new javax.swing.JLabel();
+
+        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
         setTitle("ApisChain · Entrar");
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        JTabbedPane tabs = new JTabbedPane();
 
-        // 1. separador Entrar
-        JPanel login = new JPanel(new GridLayout(0, 2, 8, 8));
-        login.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-        login.add(new JLabel("Interveniente"));
-        login.add(cbActors);
-        login.add(new JLabel("Palavra-passe"));
-        login.add(txtPassword);
-        login.add(btConsumer);
-        login.add(btLogin);
-        tabs.addTab("Entrar", login);
+        jTabbedPane1.setPreferredSize(new java.awt.Dimension(560, 200));
 
-        // 2. separador Criar interveniente (as autoridades são fixas: vêm da génese)
-        JPanel create = new JPanel(new GridLayout(0, 2, 8, 8));
-        create.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-        create.add(new JLabel("Nome (letras, algarismos, - e _)"));
-        create.add(txtNewName);
-        create.add(new JLabel("Papel"));
-        create.add(cbNewRole);
-        create.add(new JLabel("Palavra-passe"));
-        create.add(txtNewPass1);
-        create.add(new JLabel("Repetir a palavra-passe"));
-        create.add(txtNewPass2);
-        create.add(new JLabel("(depois a DGAV tem de o registar)"));
-        create.add(btCreate);
-        tabs.addTab("Criar interveniente", create);
+        pnlLogin.setBorder(javax.swing.BorderFactory.createTitledBorder("Entrar com a chave privada"));
+        pnlLogin.setLayout(new java.awt.GridLayout(3, 2, 8, 8));
 
-        // 3. eventos dos botões (o Enter na palavra-passe também entra)
-        btLogin.addActionListener(evt -> btLoginActionPerformed());
-        txtPassword.addActionListener(evt -> btLoginActionPerformed());
-        btConsumer.addActionListener(evt -> btConsumerActionPerformed());
-        btCreate.addActionListener(evt -> btCreateActionPerformed());
+        jLabel1.setText("Nome");
+        pnlLogin.add(jLabel1);
 
-        lbStatus.setBorder(BorderFactory.createEmptyBorder(4, 12, 8, 12));
-        getContentPane().add(tabs, BorderLayout.CENTER);
-        getContentPane().add(lbStatus, BorderLayout.SOUTH);
-        setButtonsEnabled(false);
+        txtName.setText("DGAV");
+        pnlLogin.add(txtName);
+
+        jLabel2.setText("Palavra-passe");
+        pnlLogin.add(jLabel2);
+
+        txtPassword.setText("abelha2026");
+        txtPassword.addActionListener(this::btLoginActionPerformed);
+        pnlLogin.add(txtPassword);
+
+        btConsumer.setText("Consumidor (sem chave)");
+        btConsumer.addActionListener(this::btConsumerActionPerformed);
+        pnlLogin.add(btConsumer);
+
+        btLogin.setText("Entrar");
+        btLogin.addActionListener(this::btLoginActionPerformed);
+        pnlLogin.add(btLogin);
+
+        jTabbedPane1.addTab("Entrar", pnlLogin);
+
+        pnlRegister.setBorder(javax.swing.BorderFactory.createTitledBorder("Criar as chaves de um apicultor"));
+        pnlRegister.setLayout(new java.awt.GridLayout(4, 2, 8, 8));
+
+        jLabel3.setText("Nome (letras, algarismos, - e _)");
+        pnlRegister.add(jLabel3);
+        pnlRegister.add(txtNewName);
+
+        jLabel4.setText("Palavra-passe");
+        pnlRegister.add(jLabel4);
+        pnlRegister.add(txtNewPass1);
+
+        jLabel5.setText("Repetir a palavra-passe");
+        pnlRegister.add(jLabel5);
+        pnlRegister.add(txtNewPass2);
+
+        jLabel6.setText("Depois a DGAV tem de o registar");
+        pnlRegister.add(jLabel6);
+
+        btCreate.setText("Criar chaves");
+        btCreate.addActionListener(this::btCreateActionPerformed);
+        pnlRegister.add(btCreate);
+
+        jTabbedPane1.addTab("Criar chaves", pnlRegister);
+
+        getContentPane().add(jTabbedPane1, java.awt.BorderLayout.CENTER);
+
+        lblStatus.setText(" ");
+        getContentPane().add(lblStatus, java.awt.BorderLayout.PAGE_END);
+
         pack();
-    }
+    }// </editor-fold>//GEN-END:initComponents
 
     /**
-     * Prepara a demonstração numa thread (a primeira vez cria as chaves, a
-     * génese e o cenário base, o que demora alguns segundos).
+     * Entrar: lê a identidade e decifra a chave privada; abre o painel.
      */
-    private void loadDemo() {
-        lbStatus.setText("A preparar a rede (chaves, 4 nós e cadeia)...");
-        new Thread(() -> {
-            try {
-                DemoData d = DemoData.load(folder);
-                int blocks = d.getService().getChain().getSize();
-                SwingUtilities.invokeLater(() -> {
-                    demo = d;
-                    updateActors();
-                    setButtonsEnabled(true);
-                    lbStatus.setText("Rede pronta: " + blocks + " blocos. Palavra-passe da demonstração: "
-                            + DemoData.PASSWORD);
-                });
-            } catch (Exception ex) {
-                SwingUtilities.invokeLater(() -> lbStatus.setText("Erro ao preparar a rede: " + ex.getMessage()));
-            }
-        }).start();
-    }
-
-    /**
-     * Preenche a lista com as identidades que existem na pasta das chaves.
-     */
-    private void updateActors() {
-        cbActors.removeAllItems();
-        actorNames.clear();
-        File[] files = new File(keysFolder).listFiles((dir, name) -> name.endsWith(".id"));
-        if (files == null) {
-            return;
+    private void btLoginActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btLoginActionPerformed
+        if (apisChain == null) {
+            return; // a ApisChain ainda está a abrir
         }
-        java.util.Arrays.sort(files);
-        for (File f : files) {
-            String name = f.getName().substring(0, f.getName().length() - 3);
-            try {
-                DigitalID id = DigitalID.load(name, keysFolder);
-                actorNames.add(name);
-                cbActors.addItem(name + "  (" + id.getRole() + ")");
-            } catch (Exception ex) {
-                // identidade alterada ou incompleta: não aparece na lista
-            }
-        }
-    }
-
-    private void setButtonsEnabled(boolean on) {
-        btLogin.setEnabled(on);
-        btConsumer.setEnabled(on);
-        btCreate.setEnabled(on);
-    }
-
-    /**
-     * Entrar: lê a chave privada com a palavra-passe e abre a janela principal.
-     */
-    private void btLoginActionPerformed() {
-        int i = cbActors.getSelectedIndex();
-        if (i < 0 || !btLogin.isEnabled()) {
-            return;
-        }
-        // 1. ler os campos na thread do Swing
-        String name = actorNames.get(i);
+        String name = txtName.getText().trim();
         String password = new String(txtPassword.getPassword());
-        setButtonsEnabled(false);
-        lbStatus.setText("A abrir a chave de " + name + "...");
-        // 2. decifrar a chave privada numa thread (o PBKDF2 é lento de propósito)
         new Thread(() -> {
             try {
-                Actor actor = Actor.login(name, password, keysFolder);
-                SwingUtilities.invokeLater(() -> openMain(actor));
+                DigitalID id = DigitalID.load(name, apisChain.getKeysFolder());
+                PrivateKey key = DigitalID.loadPrivateKey(name, password, apisChain.getKeysFolder());
+                SwingUtilities.invokeLater(() -> openPanel(id, key));
             } catch (Exception ex) {
-                SwingUtilities.invokeLater(() -> {
-                    setButtonsEnabled(true);
-                    lbStatus.setText(" ");
-                    JOptionPane.showMessageDialog(this, "Palavra-passe errada ou identidade inválida",
-                            "Entrar", JOptionPane.ERROR_MESSAGE);
-                });
+                SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this,
+                        "Palavra-passe errada ou identidade inexistente", "Entrar", JOptionPane.ERROR_MESSAGE));
             }
         }).start();
-    }
+    }//GEN-LAST:event_btLoginActionPerformed
 
     /**
-     * Entrar como consumidor: não precisa de chave (só verifica frascos).
+     * Consumidor: entra sem chave (só verifica e vê a cadeia).
      */
-    private void btConsumerActionPerformed() {
-        openMain(null);
-    }
+    private void btConsumerActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btConsumerActionPerformed
+        if (apisChain == null) {
+            return; // a ApisChain ainda está a abrir
+        }
+        openPanel(null, null);
+    }//GEN-LAST:event_btConsumerActionPerformed
 
     /**
-     * Abre a janela principal e esconde este ecrã (volta a aparecer ao trocar de interveniente).
+     * Criar as chaves de um apicultor: grava nome.pub, nome.priv (cifrada com a
+     * palavra-passe) e nome.id.
      */
-    private void openMain(Actor actor) {
+    private void btCreateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btCreateActionPerformed
+        if (apisChain == null) {
+            return; // a ApisChain ainda está a abrir
+        }
+        String name = txtNewName.getText().trim();
+        String pass1 = new String(txtNewPass1.getPassword());
+        String pass2 = new String(txtNewPass2.getPassword());
+        if (pass1.isEmpty() || !pass1.equals(pass2)) {
+            JOptionPane.showMessageDialog(this, "As palavras-passe são diferentes ou estão vazias",
+                    "Criar chaves", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        new Thread(() -> {
+            try {
+                DigitalID id = DigitalID.create(name, Role.APICULTOR, pass1, apisChain.getKeysFolder());
+                SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this,
+                        "Chaves criadas: " + id + "\nA DGAV tem agora de o registar (REGISTO_APICULTOR, titular " + name + ").",
+                        "Criar chaves", JOptionPane.INFORMATION_MESSAGE));
+            } catch (Exception ex) {
+                SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this, ex.getMessage(),
+                        "Criar chaves", JOptionPane.ERROR_MESSAGE));
+            }
+        }).start();
+    }//GEN-LAST:event_btCreateActionPerformed
+
+    /**
+     * Abre o painel com a sessão e esconde este ecrã (volta ao trocar de interveniente).
+     *
+     * @param id identidade de quem entrou (null para o consumidor)
+     * @param key chave privada (null para o consumidor)
+     */
+    private void openPanel(DigitalID id, PrivateKey key) {
         txtPassword.setText("");
-        setButtonsEnabled(true);
-        lbStatus.setText(" ");
-        new MainFrame(demo.getService(), actor, keysFolder, this).setVisible(true);
+        new ApisChainGUI(apisChain, id, key, this).setVisible(true);
         setVisible(false);
     }
 
     /**
-     * Criar um apicultor ou uma loja: gera as chaves e a identidade em data/keys.
+     * @param args the command line arguments
      */
-    private void btCreateActionPerformed() {
-        // 1. ler e verificar os campos
-        String name = txtNewName.getText().trim();
-        Role role = (Role) cbNewRole.getSelectedItem();
-        String pass1 = new String(txtNewPass1.getPassword());
-        String pass2 = new String(txtNewPass2.getPassword());
-        if (!pass1.equals(pass2) || pass1.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "As palavras-passe são diferentes ou estão vazias",
-                    "Criar interveniente", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-        setButtonsEnabled(false);
-        // 2. gerar as chaves numa thread
-        new Thread(() -> {
-            try {
-                DigitalID id = DigitalID.create(name, role, pass1, keysFolder);
-                SwingUtilities.invokeLater(() -> {
-                    updateActors();
-                    setButtonsEnabled(true);
-                    txtNewName.setText("");
-                    txtNewPass1.setText("");
-                    txtNewPass2.setText("");
-                    JOptionPane.showMessageDialog(this, "Criado: " + id + "\nA DGAV tem agora de o registar.",
-                            "Criar interveniente", JOptionPane.INFORMATION_MESSAGE);
-                });
-            } catch (Exception ex) {
-                SwingUtilities.invokeLater(() -> {
-                    setButtonsEnabled(true);
-                    JOptionPane.showMessageDialog(this, ex.getMessage(), "Criar interveniente",
-                            JOptionPane.ERROR_MESSAGE);
-                });
+    public static void main(String args[]) {
+        /* Set the Nimbus look and feel */
+        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
+        try {
+            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
+                if ("Nimbus".equals(info.getName())) {
+                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
+                    break;
+                }
             }
-        }).start();
+        } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException ex) {
+            java.util.logging.Logger.getLogger(LoginFrame.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
+        }
+        //</editor-fold>
+
+        /* Create and display the form */
+        java.awt.EventQueue.invokeLater(() -> new LoginFrame().setVisible(true));
     }
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btConsumer;
+    private javax.swing.JButton btCreate;
+    private javax.swing.JButton btLogin;
+    private javax.swing.JLabel jLabel1;
+    private javax.swing.JLabel jLabel2;
+    private javax.swing.JLabel jLabel3;
+    private javax.swing.JLabel jLabel4;
+    private javax.swing.JLabel jLabel5;
+    private javax.swing.JLabel jLabel6;
+    private javax.swing.JTabbedPane jTabbedPane1;
+    private javax.swing.JLabel lblStatus;
+    private javax.swing.JPanel pnlLogin;
+    private javax.swing.JPanel pnlRegister;
+    private javax.swing.JTextField txtName;
+    private javax.swing.JTextField txtNewName;
+    private javax.swing.JPasswordField txtNewPass1;
+    private javax.swing.JPasswordField txtNewPass2;
+    private javax.swing.JPasswordField txtPassword;
+    // End of variables declaration//GEN-END:variables
 }
