@@ -45,8 +45,8 @@ A versão completa (árvore de Merkle, 4 nós simulados, regras de negócio, fra
 - Português europeu em tudo; NUNCA usar travessões ("—") em código, comentários, documentos ou respostas.
 - Quando se adapta código das aulas, indicar a origem no cabeçalho da classe e descrever as alterações.
 
-## Estado (26 nov 2026)
-Código na branch `versao-simples` (cerca de 3 400 linhas); compila e os dois testes passam.
+## Estado (29 nov 2026)
+Código na branch `versao-simples` (cerca de 3 400 linhas), a juntar ao `main` para a entrega; compila e os dois testes passam (`TesteApisChain` com 23 verificações e `TesteIdentidade` com 26).
 - `apischain.utils`: `SecurityUtils` (hash, RSA, chaves em ficheiro com AES-GCM e PBKDF2), `Conversion`.
 - `apischain.core`: `Block` (índice, data, hash anterior, transação, proponente, assinatura e votos), `Vote`, `BlockChain` (`add` com 3 verificações, `getInvalidIndex`, `save`/`load`).
 - `apischain.consensus`: `ProofOfAuthority` (`addTransaction`, `quorum`, `countSignatures`). Faz o papel do MinerPOW das aulas.
@@ -58,21 +58,20 @@ Código na branch `versao-simples` (cerca de 3 400 linhas); compila e os dois te
 
 Demonstração: palavra-passe das autoridades `abelha2026`; apagar a pasta `data/` antes de cada ensaio. A interface não tem botão para adulterar: para mostrar a deteção de uma análise alterada, correr o `TesteApisChain` (secção 6).
 
-Desatualizados (descrevem a versão completa): `docs/decisoes_fase2.md`, os diagramas v1 em `docs/` e o PR #29 (6 credenciais com a loja e diagramas v2 da versão completa).
+Diagramas da Fase 2 em `docs/`: `diagrama_arquitetura_fase2`, `diagrama_fluxo_fase2` e `diagrama_classes_fase2` (fonte `.dot`, `.png` e `.svg`). O `docs/decisoes_fase2.md` é da versão completa e o PR #29 foi fechado sem merge (descrevia a versão completa).
 
-## Plano até 1 dez (proposta)
+Feitos fora do repositório (pelo Samuel): relatório da Fase 2 (`relatorio_fase2_v3`), diapositivos do pitch (`v3`) e guião do pitch (`guiao_pitch_fase2.md`).
+
+## Falta até à entrega
 | Até | O quê | Quem |
 |---|---|---|
-| 27 nov | Juntar a `versao-simples` ao `main` (PR com merge commit) | Samuel abre, André revê |
-| 28 nov | Adaptar o #29: especificação das 5 credenciais, mapa RGPD e diagramas da versão simples | Samuel |
-| 28 nov | Adaptar os textos do relatório, os diapositivos e o guião da demonstração | André |
-| 29 nov | Juntar e rever o relatório | Os dois |
-| 30 nov | Ensaio cronometrado com F6 e PDF assinado pelos dois | Os dois |
+| 30 nov | Juntar a `versao-simples` ao `main` (PR com merge commit) | André abre, Samuel revê |
+| 30 nov | Corrigir o relatório e os diapositivos, ensaio cronometrado com F6 e PDF assinado pelos dois | Os dois |
 | 1 dez | Entrega do relatório | |
 | 2 dez | Pitch com demonstração | |
 
 ## Referências
 - Contexto da versão completa: `docs/CONTEXTO_versao_completa.md` (branch `versao-completa`).
-- Documento de decisões (versão completa): `docs/decisoes_fase2.md`.
+- Documento de decisões da versão completa: `docs/decisoes_fase2.md`.
 - Relatório da Fase 1: `Relatorio_Tecnico_Inicial_ApisChain_v4.docx`.
 - Relatórios da Fase 2 em Word, com versões `relatorio_fase2_vX`.
