@@ -16,7 +16,7 @@ A versão completa (árvore de Merkle, 4 nós simulados, regras de negócio, fra
 ## Fases e prazos
 - Fase 1 (outubro): relatório inicial de 1 página. Entregue.
 - Fase 2: relatório entregue a 1 dez 2026 (PDF assinado pelos dois); pitch com demonstração feito a 2 dez. PoC num só computador, com a versão simples.
-- **Fase 3: relatório final e defesa a 11 jan 2027 (no mesmo dia).** Sistema completo numa rede P2P (sockets TCP), defesa individual com desafio de código SEM IA. Parte da versão simples, que está no `main`.
+- **Fase 3: relatório final e defesa a 11 jan 2027 (no mesmo dia).** Sistema completo numa rede P2P (Java RMI, como nas aulas), defesa individual com desafio de código SEM IA. Parte da versão simples, que está no `main`.
 - O trabalho conta também para as microcredenciações "Fundamentos de Blockchain" e "Algoritmos de Consenso" (relatório em PDF assinado digitalmente pelos dois).
 
 ## Decisões em vigor
@@ -26,6 +26,7 @@ A versão completa (árvore de Merkle, 4 nós simulados, regras de negócio, fra
 - Consenso Proof of Authority com votação. As autoridades (DGAV, Laboratório e DOP) estão declaradas no bloco de génese. O proponente roda (o bloco n é proposto pela autoridade n módulo 3), verifica as regras, cria o bloco e assina o hash; as outras confirmam que o bloco está íntegro e assinado pelo proponente e votam (assinam o hash). O bloco entra com 2 assinaturas em 3; a do proponente conta como uma.
 - Pressuposto: as autoridades não mentem de propósito (sem nós bizantinos). PBFT fica como evolução e exige pelo menos 4 validadores (3f + 1).
 - Uma só cadeia, num só computador: as chaves privadas das três autoridades estão no mesmo computador para poderem assinar. Na Fase 3 cada autoridade fica no seu nó, só com a sua chave (#11).
+- Rede P2P (Fase 3) com Java RMI, como no `Distributed_2025` do professor: cada nó é um objeto remoto (`UnicastRemoteObject`) com uma interface remota; liga-se a outro pelo endereço `//host:porta/nome`; propaga transações e blocos chamando o mesmo método em todos os nós que conhece (se já tem o dado, não faz nada); um nó que dá `RemoteException` sai da lista. Tudo o que chega da rede é verificado (assinaturas e regras).
 - Regras dos validadores (só de segurança): a assinatura verifica com a chave do autor que está na cadeia; cada tipo de credencial só é emitido pelo papel certo; o id da credencial é único; o DID do apicultor tem de ser o derivado da sua chave pública e só se regista uma vez; só a DGAV revoga, uma vez e só credenciais que existem.
 - 5 tipos de credencial: `REGISTO_APICULTOR` e `REGISTO_APIARIO` (DGAV), `LOTE` (apicultor), `ANALISE_LOTE` (Laboratório), `CERTIFICADO_ORIGEM` (DOP).
 - RGPD: na cadeia só ficam DIDs, chaves públicas, ids, tipos e o HASH de cada credencial, e as revogações. A credencial completa (nomes, moradas, resultados) fica fora da cadeia, no `OffChainStore`.
@@ -36,7 +37,7 @@ A versão completa (árvore de Merkle, 4 nós simulados, regras de negócio, fra
 ## Organização do trabalho
 - Repositório GitHub público; cada tarefa é uma issue com dono (ver `CONTRIBUTING.md`). Merge com merge commit, para as branches ficarem visíveis.
 - A versão simples foi feita pelo Samuel a 26 nov (branch `versao-simples`). Os dois têm de conhecer todas as classes: a defesa é individual.
-- Material do professor (fora do repositório, na pasta partilhada `computacao_distribuida`): `Templar2026_DigitalID.zip`, `Templar2026_ver2.zip`, `BlockChainGUI.zip`.
+- Material do professor (fora do repositório, na pasta partilhada `computacao_distribuida`): `Templar2026_DigitalID.zip`, `Templar2026_ver2.zip`, `BlockChainGUI.zip`; para a Fase 3, `Distributed_2025.zip` (rede P2P com RMI, transações, mineração distribuída e `utils/MerkleTree`), `java_RMI_2026.zip` e `FichaSD_RMI.pdf`.
 
 ## Regras de estilo (obrigatórias)
 - Código simples e parecido com o do professor (Templar2026, Templar2026_DigitalID): a defesa é sem IA e os alunos têm de dominar cada linha.
@@ -68,13 +69,13 @@ O enunciado pede (secções 3.2 e 4.1): árvores de Merkle no núcleo, rede P2P 
 | Issue | O quê | Quem |
 |---|---|---|
 | #33 | Árvore de Merkle: várias transações por bloco | Samuel |
-| #10 | Rede P2P com sockets TCP: mensagens, ligações, propagação | André |
+| #10 | Rede P2P com RMI: nós, ligações, propagação | André |
 | #11 | Consenso PoA e sincronização da cadeia sobre a rede | Samuel |
 | #12 | Um processo por nó, com a sua interface e o serviço sobre a rede | André |
 | #13 | Testes com vários nós e relatório final | Os dois |
 | #14 | Preparar a defesa sem IA | Os dois |
 
-**A #33 e a #10 esperam pelo material do professor** (árvores de Merkle e P2P), para o código seguir o estilo das aulas. Até lá pode avançar-se na #14 (explicar as classes da versão simples) e no plano de testes da #13.
+O material do professor chegou a 9 dez (`Distributed_2025.zip`): a #33 e a #10 podem começar e seguem o estilo desse código. A #14 (explicar as classes da versão simples) e o plano de testes da #13 podem avançar em paralelo.
 
 Decisões ainda por tomar (escrever aqui quando se decidirem):
 - o que acontece se o proponente da vez estiver desligado (#11);
@@ -85,7 +86,7 @@ Decisões ainda por tomar (escrever aqui quando se decidirem):
 | Quando | O quê |
 |---|---|
 | Já | #14: cada um explica ao outro as classes da versão simples; plano de testes da #13 |
-| Quando houver o material | #33 (Merkle) e #10 (rede), em paralelo |
+| Já (material de 9 dez) | #33 (Merkle) e #10 (rede), em paralelo |
 | Depois da #10 | #11 (consenso sobre a rede) e #12 (processos e interface) |
 | Até 7 jan | #13: testes em um e em dois computadores, diagramas finais, relatório final |
 | 8 a 10 jan | #14: alterações de treino sem IA, ensaio da demonstração, PDF assinado pelos dois |
