@@ -1,4 +1,4 @@
-# ApisChain · contexto do projeto (versão simples da Fase 2)
+# ApisChain · contexto do projeto (Fase 3, a partir da versão simples)
 
 Trabalho prático de Computação Distribuída (3.º ano, Eng. Informática, IPT, 2026/2027, Prof. António Manso).
 Grupo: Samuel Ponte (27227) e André Vassalo (27454).
@@ -11,21 +11,21 @@ A 26 nov o professor disse que a árvore de Merkle não é precisa nesta fase (v
 3. um serviço de identidade digital (Blockchain ID);
 4. uma aplicação no NetBeans que o mostre a funcionar.
 
-A versão completa (árvore de Merkle, 4 nós simulados, regras de negócio, frascos, lojas e fraudes, interface com vários painéis) está na branch `versao-completa` e o seu contexto em `docs/CONTEXTO_versao_completa.md`. Pode ser reaproveitada na Fase 3.
+A versão completa (árvore de Merkle, 4 nós simulados, regras de negócio, frascos, lojas e fraudes, interface com vários painéis) está na branch `versao-completa` e o seu contexto em `docs/CONTEXTO_versao_completa.md`. Pode servir de referência na Fase 3, mas a Fase 3 parte da versão simples e mantém o seu nível de complexidade.
 
 ## Fases e prazos
 - Fase 1 (outubro): relatório inicial de 1 página. Entregue.
-- **Fase 2: relatório até 1 dez 2026; pitch de cerca de 5 min com demonstração a 2 dez.** PoC num só computador.
-- Fase 3 (janeiro): relatório final, sistema em rede P2P (sockets TCP), defesa individual com desafio de código SEM IA.
+- Fase 2: relatório entregue a 1 dez 2026 (PDF assinado pelos dois); pitch com demonstração feito a 2 dez. PoC num só computador, com a versão simples.
+- **Fase 3: relatório final e defesa a 11 jan 2027 (no mesmo dia).** Sistema completo numa rede P2P (sockets TCP), defesa individual com desafio de código SEM IA. Parte da versão simples, que está no `main`.
 - O trabalho conta também para as microcredenciações "Fundamentos de Blockchain" e "Algoritmos de Consenso" (relatório em PDF assinado digitalmente pelos dois).
 
 ## Decisões em vigor
 - Java, projeto NetBeans (Ant), compilado para Java 17. Interface Swing com `.form` do NetBeans, como nas aulas.
 - Hash SHA3-256 em Base64; assinaturas SHA3-256withRSA.
-- Um bloco guarda UMA transação em Base64, como o bloco das aulas guarda um dado. Sem nonce nem dificuldade (não há mineração).
+- Um bloco guarda UMA transação em Base64, como o bloco das aulas guarda um dado. Sem nonce nem dificuldade (não há mineração). Na Fase 3 passa a guardar várias, com a raiz de Merkle no hash (#33).
 - Consenso Proof of Authority com votação. As autoridades (DGAV, Laboratório e DOP) estão declaradas no bloco de génese. O proponente roda (o bloco n é proposto pela autoridade n módulo 3), verifica as regras, cria o bloco e assina o hash; as outras confirmam que o bloco está íntegro e assinado pelo proponente e votam (assinam o hash). O bloco entra com 2 assinaturas em 3; a do proponente conta como uma.
 - Pressuposto: as autoridades não mentem de propósito (sem nós bizantinos). PBFT fica como evolução e exige pelo menos 4 validadores (3f + 1).
-- Uma só cadeia, num só computador: as chaves privadas das três autoridades estão no mesmo computador para poderem assinar. A rede é matéria da Fase 3.
+- Uma só cadeia, num só computador: as chaves privadas das três autoridades estão no mesmo computador para poderem assinar. Na Fase 3 cada autoridade fica no seu nó, só com a sua chave (#11).
 - Regras dos validadores (só de segurança): a assinatura verifica com a chave do autor que está na cadeia; cada tipo de credencial só é emitido pelo papel certo; o id da credencial é único; o DID do apicultor tem de ser o derivado da sua chave pública e só se regista uma vez; só a DGAV revoga, uma vez e só credenciais que existem.
 - 5 tipos de credencial: `REGISTO_APICULTOR` e `REGISTO_APIARIO` (DGAV), `LOTE` (apicultor), `ANALISE_LOTE` (Laboratório), `CERTIFICADO_ORIGEM` (DOP).
 - RGPD: na cadeia só ficam DIDs, chaves públicas, ids, tipos e o HASH de cada credencial, e as revogações. A credencial completa (nomes, moradas, resultados) fica fora da cadeia, no `OffChainStore`.
@@ -45,8 +45,8 @@ A versão completa (árvore de Merkle, 4 nós simulados, regras de negócio, fra
 - Português europeu em tudo; NUNCA usar travessões ("—") em código, comentários, documentos ou respostas.
 - Quando se adapta código das aulas, indicar a origem no cabeçalho da classe e descrever as alterações.
 
-## Estado (29 nov 2026)
-Código na branch `versao-simples` (cerca de 3 400 linhas), a juntar ao `main` para a entrega; compila e os dois testes passam (`TesteApisChain` com 23 verificações e `TesteIdentidade` com 26).
+## Estado (9 dez 2026)
+A versão simples está no `main` desde o PR #32 (cerca de 3 400 linhas); compila e os dois testes passam (`TesteApisChain` com 23 verificações e `TesteIdentidade` com 26). A branch `versao-simples` fica como a versão entregue na Fase 2.
 - `apischain.utils`: `SecurityUtils` (hash, RSA, chaves em ficheiro com AES-GCM e PBKDF2), `Conversion`.
 - `apischain.core`: `Block` (índice, data, hash anterior, transação, proponente, assinatura e votos), `Vote`, `BlockChain` (`add` com 3 verificações, `getInvalidIndex`, `save`/`load`).
 - `apischain.consensus`: `ProofOfAuthority` (`addTransaction`, `quorum`, `countSignatures`). Faz o papel do MinerPOW das aulas.
@@ -60,18 +60,40 @@ Demonstração: palavra-passe das autoridades `abelha2026`; apagar a pasta `data
 
 Diagramas da Fase 2 em `docs/`: `diagrama_arquitetura_fase2`, `diagrama_fluxo_fase2` e `diagrama_classes_fase2` (fonte `.dot`, `.png` e `.svg`). O `docs/decisoes_fase2.md` é da versão completa e o PR #29 foi fechado sem merge (descrevia a versão completa).
 
-Feitos fora do repositório (pelo Samuel): relatório da Fase 2 (`relatorio_fase2_v3`), diapositivos do pitch (`v3`) e guião do pitch (`guiao_pitch_fase2.md`).
+Feitos fora do repositório (pelo Samuel): relatório da Fase 2 (`relatorio_fase2_v5`, PDF assinado), diapositivos do pitch (`v5`) e guião do pitch (`guiao_pitch_fase2.md`).
 
-## Falta até à entrega
-| Até | O quê | Quem |
+## O que falta para a Fase 3
+O enunciado pede (secções 3.2 e 4.1): árvores de Merkle no núcleo, rede P2P entre múltiplos nós com propagação de blocos e transações, serviço de identidade a operar sobre a rede e interfaces para cada interveniente.
+
+| Issue | O quê | Quem |
 |---|---|---|
-| 30 nov | Juntar a `versao-simples` ao `main` (PR com merge commit) | André abre, Samuel revê |
-| 30 nov | Corrigir o relatório e os diapositivos, ensaio cronometrado com F6 e PDF assinado pelos dois | Os dois |
-| 1 dez | Entrega do relatório | |
-| 2 dez | Pitch com demonstração | |
+| #33 | Árvore de Merkle: várias transações por bloco | Samuel |
+| #10 | Rede P2P com sockets TCP: mensagens, ligações, propagação | André |
+| #11 | Consenso PoA e sincronização da cadeia sobre a rede | Samuel |
+| #12 | Um processo por nó, com a sua interface e o serviço sobre a rede | André |
+| #13 | Testes com vários nós e relatório final | Os dois |
+| #14 | Preparar a defesa sem IA | Os dois |
+
+**A #33 e a #10 esperam pelo material do professor** (árvores de Merkle e P2P), para o código seguir o estilo das aulas. Até lá pode avançar-se na #14 (explicar as classes da versão simples) e no plano de testes da #13.
+
+Decisões ainda por tomar (escrever aqui quando se decidirem):
+- o que acontece se o proponente da vez estiver desligado (#11);
+- como todos os nós ficam com a mesma génese (#12);
+- onde o consumidor vai buscar a credencial completa, que hoje só está no `OffChainStore` local (#12).
+
+## Plano até 11 jan (proposta)
+| Quando | O quê |
+|---|---|
+| Já | #14: cada um explica ao outro as classes da versão simples; plano de testes da #13 |
+| Quando houver o material | #33 (Merkle) e #10 (rede), em paralelo |
+| Depois da #10 | #11 (consenso sobre a rede) e #12 (processos e interface) |
+| Até 7 jan | #13: testes em um e em dois computadores, diagramas finais, relatório final |
+| 8 a 10 jan | #14: alterações de treino sem IA, ensaio da demonstração, PDF assinado pelos dois |
+| 11 jan | Entrega do relatório final e defesa |
 
 ## Referências
 - Contexto da versão completa: `docs/CONTEXTO_versao_completa.md` (branch `versao-completa`).
 - Documento de decisões da versão completa: `docs/decisoes_fase2.md`.
 - Relatório da Fase 1: `Relatorio_Tecnico_Inicial_ApisChain_v4.docx`.
 - Relatórios da Fase 2 em Word, com versões `relatorio_fase2_vX`.
+- Enunciado: `Trabalho_pratico_ID.pdf` (pasta partilhada, `projeto/`).
