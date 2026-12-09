@@ -66,14 +66,14 @@ Feitos fora do repositório (pelo Samuel): relatório da Fase 2 (`relatorio_fase
 ## O que falta para a Fase 3
 O enunciado pede (secções 3.2 e 4.1): árvores de Merkle no núcleo, rede P2P entre múltiplos nós com propagação de blocos e transações, serviço de identidade a operar sobre a rede e interfaces para cada interveniente.
 
-| Issue | O quê | Quem |
-|---|---|---|
-| #33 | Árvore de Merkle: várias transações por bloco | Samuel |
-| #10 | Rede P2P com RMI: nós, ligações, propagação | André |
-| #11 | Consenso PoA e sincronização da cadeia sobre a rede | Samuel |
-| #12 | Um processo por nó, com a sua interface e o serviço sobre a rede | André |
-| #13 | Testes com vários nós e relatório final | Os dois |
-| #14 | Preparar a defesa sem IA | Os dois |
+| Issue | O quê | Quem | Até |
+|---|---|---|---|
+| #33 | Árvore de Merkle: várias transações por bloco | Samuel | 16 dez |
+| #10 | Rede P2P com RMI: nós, ligações, propagação | André | a combinar |
+| #11 | Consenso PoA e sincronização da cadeia sobre a rede | Samuel | 30 dez |
+| #12 | Um processo por nó, com a sua interface e o serviço sobre a rede | André | a combinar |
+| #13 | Testes com vários nós e relatório final | Os dois | 7 jan |
+| #14 | Preparar a defesa sem IA | Os dois | 10 jan |
 
 O material do professor chegou a 9 dez (`Distributed_2025.zip`): a #33 e a #10 podem começar e seguem o estilo desse código. A #14 (explicar as classes da versão simples) e o plano de testes da #13 podem avançar em paralelo.
 
@@ -86,8 +86,8 @@ Decisões ainda por tomar (escrever aqui quando se decidirem):
 | Quando | O quê |
 |---|---|
 | Já | #14: cada um explica ao outro as classes da versão simples; plano de testes da #13 |
-| Já (material de 9 dez) | #33 (Merkle) e #10 (rede), em paralelo |
-| Depois da #10 | #11 (consenso sobre a rede) e #12 (processos e interface) |
+| Já (material de 9 dez) | #33 (Merkle, até 16 dez) e #10 (rede), em paralelo |
+| Depois da #10 | #11 (consenso sobre a rede, até 30 dez) e #12 (processos e interface) |
 | Até 7 jan | #13: testes em um e em dois computadores, diagramas finais, relatório final |
 | 8 a 10 jan | #14: alterações de treino sem IA, ensaio da demonstração, PDF assinado pelos dois |
 | 11 jan | Entrega do relatório final e defesa |
