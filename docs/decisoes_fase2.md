@@ -1,5 +1,7 @@
 # ApisChain · Fase 2: decisões e plano (atualizado a 15 nov 2026)
 
+> Estas decisões são da versão completa (branch `versao-completa`). A 26 nov a Fase 2 passou para a versão simples, que é a entregue; as decisões em vigor estão em `docs/CONTEXTO.md`.
+
 ## Entregáveis
 - Relatório (Word, versões `relatorio_fase2_vX`), entrega a 1 dez; sem limite de páginas.
 - Pitch de cerca de 5 min com demonstração da PoC a correr num só computador, a 2 dez.
