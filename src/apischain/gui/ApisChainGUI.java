@@ -382,19 +382,23 @@ public class ApisChainGUI extends javax.swing.JFrame {
         }
         synchronized (apisChain) {
             Block b = apisChain.getChain().get(i);
-            String tx;
-            try {
-                tx = Transaction.fromBase64(b.getData()).toString();
-            } catch (Exception ex) {
-                tx = "ilegível";
+            // uma linha por transação do bloco
+            String txs = "";
+            for (String data : b.getTransactions()) {
+                try {
+                    txs += "\n- " + Transaction.fromBase64(data);
+                } catch (Exception ex) {
+                    txs += "\n- ilegível";
+                }
             }
             txtBlock.setText("Bloco #" + b.getIndex() + (b.isValid() ? " (íntegro)" : " (CORROMPIDO)")
                     + "\ndata: " + new SimpleDateFormat("dd/MM/yyyy HH:mm:ss").format(new Date(b.getTimestamp()))
                     + "\nhash anterior: " + b.getPreviousHash()
+                    + "\nraiz de Merkle: " + b.getMerkleRoot()
                     + "\nhash: " + b.getCurrentHash()
                     + "\nproponente: " + b.getValidator()
                     + "\nvotos: " + b.getVotes()
-                    + "\n\ntransação: " + tx);
+                    + "\n\ntransações (" + b.getTransactions().size() + "):" + txs);
         }
     }//GEN-LAST:event_lstBlockChainValueChanged
 
