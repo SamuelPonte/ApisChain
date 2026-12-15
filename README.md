@@ -3,7 +3,7 @@
 Certificação descentralizada da origem do mel (Blockchain ID). Trabalho prático de Computação Distribuída 2026/2027, ESTT, IPT.
 Samuel Ponte (27227) e André Vassalo (27454).
 
-**Versão simples da Fase 2** (branch `versao-simples`, junta ao `main` para a entrega): uma blockchain, um protocolo de consenso (Proof of Authority com votação) e um serviço de identidade digital, com uma complexidade parecida à do Templar2026_DigitalID das aulas. A versão completa (árvore de Merkle, 4 nós simulados, regras de negócio, frascos e fraudes, interface com vários painéis) está na branch `versao-completa`.
+**Estado:** o `main` tem a versão simples entregue na Fase 2 (também na branch `versao-simples`) e é o ponto de partida da Fase 3 (rede P2P e árvore de Merkle; defesa e relatório final a 11 jan 2027, ver `docs/CONTEXTO.md`). A versão simples tem uma blockchain, um protocolo de consenso (Proof of Authority com votação) e um serviço de identidade digital, com uma complexidade parecida à do Templar2026_DigitalID das aulas. A versão completa (árvore de Merkle, 4 nós simulados, regras de negócio, frascos e fraudes, interface com vários painéis) está na branch `versao-completa`.
 
 Apicultores, apiários e lotes têm identificadores. A DGAV, o Laboratório e o Certificador DOP emitem credenciais assinadas e validam os blocos por Proof of Authority. O consumidor verifica o lote (o código que está no QR do frasco).
 
