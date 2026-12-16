@@ -28,4 +28,4 @@ Um nó que dá `RemoteException` sai da lista e a propagação continua para os 
 
 - Os métodos do nó não são `synchronized`: o A chama o B e o B chama o A de volta noutra thread, e com `synchronized` o A ficava à espera de si próprio. Usam-se coleções concorrentes, como o professor.
 - O nó verifica as assinaturas com a cadeia que recebe no construtor. Uma transação de um apicultor só é aceite depois de o seu registo estar num bloco (antes disso a cadeia não tem a chave dele).
-- A génese tem de ser a mesma em todos os nós (decisão da #12). Para já, os processos de teste (`apischain.test.NoRede`) partilham a pasta `data/` no mesmo computador.
+- A génese tem de ser a mesma em todos os nós. Proposta no `CONTEXTO.md` (secção "Génese comum"): a DGAV cria o bloco 0 uma vez, cada nó conhece o hash dele à partida e só aceita uma cadeia recebida por `getBlockChain()` se o bloco 0 tiver esse hash e todos os blocos tiverem o quórum de assinaturas. Para já, os processos de teste (`apischain.test.NoRede`) partilham a pasta `data/` no mesmo computador.

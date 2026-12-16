@@ -68,8 +68,9 @@ O enunciado pede (secções 3.2 e 4.1): árvores de Merkle no núcleo, rede P2P 
 
 | Issue | O quê | Quem | Até |
 |---|---|---|---|
-| #33 | Árvore de Merkle: várias transações por bloco | Samuel | 16 dez |
-| #10 | Rede P2P com RMI: nós, ligações, propagação | André | a combinar |
+| #33 | Árvore de Merkle: várias transações por bloco | Samuel | feita (PR #36) |
+| #37 | Número de transações no hash do bloco | Samuel | a combinar |
+| #10 | Rede P2P com RMI: nós, ligações, propagação | André | feita (PR #35) |
 | #11 | Consenso PoA e sincronização da cadeia sobre a rede | Samuel | 30 dez |
 | #12 | Um processo por nó, com a sua interface e o serviço sobre a rede | André | a combinar |
 | #13 | Testes com vários nós e relatório final | Os dois | 7 jan |
@@ -79,8 +80,19 @@ O material do professor chegou a 9 dez (`Distributed_2025.zip`): a #33 e a #10 p
 
 Decisões ainda por tomar (escrever aqui quando se decidirem):
 - o que acontece se o proponente da vez estiver desligado (#11);
-- como todos os nós ficam com a mesma génese (#12);
+- como todos os nós ficam com a mesma génese (#12): proposta em baixo, a confirmar com o Samuel;
 - onde o consumidor vai buscar a credencial completa, que hoje só está no `OffChainStore` local (#12).
+
+### Génese comum (proposta para a #12)
+Hoje cada `ApisChain` cria as três autoridades e a génese na sua pasta `data/`. Em rede isso não serve: cada autoridade tem de ter a sua chave privada só no seu computador, e todos os nós têm de ter exatamente o mesmo bloco 0.
+
+1. **Chaves.** Cada autoridade cria a sua identidade no seu computador (`DigitalID.create`). A parte pública (`.id`: nome, papel, chave pública e DID) é copiada para o computador da DGAV. A chave privada nunca sai de onde foi criada.
+2. **Génese.** A DGAV cria a `GenesisTx` com as três autoridades, assina-a e cria o bloco 0, uma só vez. O bloco 0 não precisa de votos: é a raiz de confiança e é aceite pela regra seguinte.
+3. **Impressão digital.** O hash do bloco 0 é conhecido por todos à partida, como o bloco de génese do Bitcoin, que vem escrito no programa. Cada nó arranca com esse hash (argumento ou ficheiro `data/genesis.hash`).
+4. **Nó que arranca.** Liga-se a um nó conhecido e pede-lhe a cadeia (`getBlockChain()`, #11). Só a aceita se o hash do bloco 0 for o da impressão digital e se, a partir daí, todos os blocos estiverem ligados, íntegros e com o quórum de assinaturas das autoridades da génese (`countSignatures`). Isto também resolve a limitação de hoje: ao carregar a cadeia só se verificam os hashes.
+5. **Consumidor.** O nó do consumidor faz o mesmo, sem chaves: só lê e verifica.
+
+Para os testes num só computador, os processos podem continuar a partilhar a pasta `data/`. Depende do `getBlockChain()` e da verificação do quórum na #11.
 
 ## Plano até 11 jan (proposta)
 | Quando | O quê |
