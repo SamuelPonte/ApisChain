@@ -1,0 +1,68 @@
+//::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::://
+//::  ApisChain · Certificação descentralizada da origem do mel             ::://
+//::  Computação Distribuída 2026/2027 · ESTT · Instituto Politécnico Tomar ::://
+//::  Samuel Ponte (27227) e André Vassalo (27454)                          ::://
+//::  Baseado em RemoteNodeInterface do Distributed_2025                    ::://
+//::  (blockchain02_transaction, Prof. António Manso)                       ::://
+//::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::://
+package apischain.network;
+
+import apischain.transactions.Transaction;
+import java.rmi.Remote;
+import java.rmi.RemoteException;
+import java.util.List;
+
+/**
+ * Métodos que um nó da ApisChain oferece aos outros nós pela rede (RMI).
+ *
+ * Tudo o que um método remoto recebe ou devolve viaja serializado, por isso
+ * as transações têm de ser Serializable (já são, como nas aulas).
+ *
+ * Os métodos do consenso (vote, addBlock, getBlockChain) são acrescentados
+ * na #11: ver docs/rede_interface_remota.md.
+ *
+ * Diferenças face ao professor: as transações são objetos Transaction
+ * assinados e não textos.
+ */
+public interface RemoteNodeInterface extends Remote {
+
+    //::::::::::::::::::::::::: R E D E :::::::::::::::::::::::::
+
+    /**
+     * @return endereço deste nó, no formato //host:porta/nome
+     * @throws RemoteException erro de comunicação
+     */
+    String getAdress() throws RemoteException;
+
+    /**
+     * Junta um nó à rede: este nó passa a conhecê-lo, ele passa a conhecer
+     * este, e o nó novo é dado a conhecer a todos os outros.
+     *
+     * @param node nó novo
+     * @throws RemoteException erro de comunicação
+     */
+    void addNode(RemoteNodeInterface node) throws RemoteException;
+
+    /**
+     * @return nós que este nó conhece
+     * @throws RemoteException erro de comunicação
+     */
+    List<RemoteNodeInterface> getNetwork() throws RemoteException;
+
+    //::::::::::::::::::: T R A N S A Ç Õ E S :::::::::::::::::::
+
+    /**
+     * Recebe uma transação assinada. Se já a conhece, não faz nada; senão
+     * verifica a assinatura, guarda-a nas pendentes e envia-a aos outros nós.
+     *
+     * @param tx transação assinada
+     * @throws RemoteException erro de comunicação
+     */
+    void addTransaction(Transaction tx) throws RemoteException;
+
+    /**
+     * @return transações pendentes (ainda não estão num bloco)
+     * @throws RemoteException erro de comunicação
+     */
+    List<Transaction> getTransactions() throws RemoteException;
+}
