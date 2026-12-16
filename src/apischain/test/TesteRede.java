@@ -6,16 +6,20 @@
 package apischain.test;
 
 import apischain.core.BlockChain;
+import apischain.identity.CredentialType;
 import apischain.identity.DigitalID;
+import apischain.identity.Role;
 import apischain.network.RemoteNodeInterface;
 import apischain.network.RemoteNodeObject;
 import apischain.service.ApisChain;
+import apischain.transactions.IssueCredentialTx;
 import apischain.transactions.RevokeTx;
 import apischain.transactions.Transaction;
 import apischain.utils.RMI;
 import apischain.utils.SecurityUtils;
 import java.nio.file.Files;
 import java.security.PrivateKey;
+import java.util.Map;
 
 /**
  * Teste de consola da rede P2P (#10): três nós RMI em portas diferentes do
@@ -111,6 +115,21 @@ public class TesteRede {
         check("o D recebe as transações pendentes que a rede já tinha", d.getTransactions().size() == 2);
         check("o D conhece o A e o C, e eles conhecem o D", d.getNetworkAddresses().size() == 2
                 && a.getNetworkAddresses().contains(d.getAdress()) && c.getNetworkAddresses().contains(d.getAdress()));
+
+        // ------------------------------------------------------------------
+        System.out.println("\n6. UM AUTOR QUE SÓ ENTRA NA CADEIA DEPOIS");
+        DigitalID joao = DigitalID.create("joao", Role.APICULTOR, "joao2026", keys);
+        PrivateKey kJoao = DigitalID.loadPrivateKey("joao", "joao2026", keys);
+        IssueCredentialTx lote = new IssueCredentialTx(joao.getDid(), "LOTE-0001", "LOTE", "APIARIO-0001", "hash", "");
+        lote.sign(kJoao);
+        remote(a).addTransaction(lote);
+        check("o joao ainda não está registado: recusada", a.getTransactions().size() == 2);
+        // a DGAV regista o joao: a chave dele passa a estar na cadeia dos nós
+        apis.issue(dgav, kDgav, CredentialType.REGISTO_APICULTOR, joao.getDid(), joao.getPublicKeyBase64(),
+                Map.of("nome", "Joao"));
+        remote(a).addTransaction(lote);
+        check("depois do registo, a mesma transação é aceite e chega a todos", a.getTransactions().size() == 3
+                && c.getTransactions().size() == 3 && d.getTransactions().size() == 3);
 
         // ------------------------------------------------------------------
         System.out.println();

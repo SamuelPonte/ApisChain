@@ -41,7 +41,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *    verifica-se a assinatura com a chave do autor que está na cadeia;
  * 4. "já conheço?" e "guardar" são uma só operação (Set.add devolve false se
  *    já lá estava): duas chamadas ao mesmo tempo não guardam a mesma
- *    transação duas vezes;
+ *    transação duas vezes. Só se marca depois de a assinatura verificar, para
+ *    uma recusada poder ser aceite mais tarde;
  * 5. os métodos NÃO são synchronized: o A chama o B, que chama o A de volta
  *    noutra thread; com synchronized o A ficava à espera de si próprio
  *    (deadlock). Por isso usam-se coleções concorrentes, como o professor.
@@ -156,13 +157,16 @@ public class RemoteNodeObject extends UnicastRemoteObject implements RemoteNodeI
             refuse(tx, "não está assinada");
             return;
         }
-        // 2. se já a conhece, não faz nada (é isto que pára a propagação)
-        if (!known.add(tx.getSignature())) {
-            return;
-        }
-        // 3. a assinatura tem de verificar com a chave do autor que está NA CADEIA
+        // 2. a assinatura tem de verificar com a chave do autor que está NA CADEIA.
+        //    Verifica-se ANTES de a marcar como conhecida: um nó atrasado, que
+        //    ainda não tem o registo do autor, recusa-a agora mas aceita-a quando
+        //    ela voltar a chegar depois de o registo estar na sua cadeia.
         if (!isSignatureValid(tx)) {
             refuse(tx, "a assinatura não verifica com a chave do autor que está na cadeia");
+            return;
+        }
+        // 3. se já a conhece, não faz nada (é isto que pára a propagação)
+        if (!known.add(tx.getSignature())) {
             return;
         }
         // 4. guardar nas pendentes
