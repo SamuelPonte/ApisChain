@@ -11,13 +11,13 @@ Apicultores, apiários e lotes têm identificadores. A DGAV, o Laboratório e o 
 1. File > Open Project e escolher esta pasta.
 2. Java 17 ou superior.
 3. Run (F6) abre o ecrã de entrada `LoginFrame`. Na primeira vez cria a pasta `data/` com as chaves das três autoridades (palavra-passe `abelha2026`) e o bloco de génese; para recomeçar do zero, fechar o programa e apagar essa pasta.
-4. Os testes de consola (`TesteApisChain`, `TesteIdentidade`) estão em `apischain.test` e correm com Run File.
+4. Os testes de consola (`TesteApisChain`, `TesteIdentidade`, `TesteMerkle`) estão em `apischain.test` e correm com Run File.
 
 ## Estrutura
 | Pacote | Conteúdo |
 |---|---|
 | `apischain.utils` | `SecurityUtils` (SHA3-256, RSA, chaves em ficheiro), `Conversion` |
-| `apischain.core` | `Block` (uma transação por bloco), `BlockChain`, `Vote` |
+| `apischain.core` | `Block` (várias transações e a raiz de Merkle no hash), `MerkleTree` (do Distributed_2025), `BlockChain`, `Vote` |
 | `apischain.consensus` | `ProofOfAuthority`: proponente rotativo, votos das outras autoridades, 2 assinaturas em 3 |
 | `apischain.identity` | `DigitalID`, `Role`, `Credential`, `CredentialType`, `OffChainStore` |
 | `apischain.transactions` | `Transaction`, `GenesisTx`, `Authority`, `IssueCredentialTx`, `RevokeTx` |

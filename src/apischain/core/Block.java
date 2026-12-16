@@ -15,51 +15,58 @@ import java.util.Date;
 import java.util.List;
 
 /**
- * Bloco da ApisChain: guarda UMA transação (em Base64), como o bloco das aulas
- * guarda um dado.
+ * Bloco da ApisChain: guarda várias transações (em Base64) e a raiz da árvore
+ * de Merkle delas, como nos diapositivos das aulas ("agrupar as transações
+ * numa MerkleTree e construir o bloco com o anterior e a raiz").
  *
  * Diferenças face ao bloco das aulas:
  * - não tem nonce nem dificuldade, porque o consenso é Proof of Authority
  *   e não Proof of Work (não há mineração);
  * - guarda o índice e a data;
+ * - guarda a lista de transações e a raiz de Merkle; o hash do bloco usa a
+ *   raiz (e não as transações), por isso uma transação alterada muda a raiz
+ *   e o bloco deixa de ser válido;
  * - guarda quem o propôs (validator), a assinatura do proponente e os votos
  *   (assinaturas) das outras autoridades.
  */
 public class Block implements Serializable {
 
-    private final int index;              // posição na cadeia (0 = génese)
-    private final long timestamp;         // data de criação em milissegundos
-    private final String previousHash;    // ligação ao bloco anterior
-    private final String data;            // transação serializada em Base64
-    private final String validator;       // DID da autoridade que propôs o bloco
-    private final String currentHash;     // hash do bloco
-    private String signature;             // assinatura do proponente sobre currentHash
-    private final List<Vote> votes;       // votos das outras autoridades
+    private final int index;                  // posição na cadeia (0 = génese)
+    private final long timestamp;             // data de criação em milissegundos
+    private final String previousHash;        // ligação ao bloco anterior
+    private final List<String> transactions;  // transações serializadas em Base64
+    private final String merkleRoot;          // raiz da árvore de Merkle das transações
+    private final String validator;           // DID da autoridade que propôs o bloco
+    private final String currentHash;         // hash do bloco
+    private String signature;                 // assinatura do proponente sobre currentHash
+    private final List<Vote> votes;           // votos das outras autoridades
 
     /**
      * Cria um bloco novo.
      *
      * @param index posição na cadeia
      * @param previousHash hash do bloco anterior
-     * @param data transação em Base64
+     * @param transactions transações em Base64
      * @param validator DID da autoridade que propõe o bloco
      */
-    public Block(int index, String previousHash, String data, String validator) {
-        // 1. guardar os dados do bloco
+    public Block(int index, String previousHash, List<String> transactions, String validator) {
+        // 1. guardar os dados do bloco (uma cópia da lista, para não mudar por fora)
         this.index = index;
         this.timestamp = System.currentTimeMillis();
         this.previousHash = previousHash;
-        this.data = data;
+        this.transactions = new ArrayList<>(transactions);
         this.validator = validator;
-        // 2. calcular o hash
+        // 2. raiz de Merkle das transações
+        this.merkleRoot = new MerkleTree(this.transactions).getRoot();
+        // 3. calcular o hash
         this.currentHash = calculateHash();
-        // 3. ainda sem assinatura nem votos: são acrescentados pelo consenso
+        // 4. ainda sem assinatura nem votos: são acrescentados pelo consenso
         this.signature = "";
         this.votes = new ArrayList<>();
     }
 
     /**
-     * Hash do bloco: índice, data, hash anterior, transação e validador.
+     * Hash do bloco: índice, data, hash anterior, raiz de Merkle e validador.
      *
      * @return hash SHA3-256 em Base64
      */
@@ -67,16 +74,44 @@ public class Block implements Serializable {
         // o "" no início obriga o Java a juntar como texto; sem ele, index + timestamp
         // seria uma SOMA de números e blocos diferentes podiam dar o mesmo resultado
         return SecurityUtils.getHash("" + index + "|" + timestamp + "|" + previousHash
-                + "|" + data + "|" + validator);
+                + "|" + merkleRoot + "|" + validator);
     }
 
     /**
-     * O bloco não foi alterado? (o hash guardado tem de ser o hash do conteúdo)
+     * O bloco não foi alterado? O hash guardado tem de ser o hash do conteúdo
+     * e a raiz guardada tem de ser a raiz das transações.
      *
      * @return true se o bloco estiver íntegro
      */
     public boolean isValid() {
+        // 1. a raiz guardada é a das transações que lá estão? (apanha uma transação alterada)
+        if (!merkleRoot.equals(new MerkleTree(transactions).getRoot())) {
+            return false;
+        }
+        // 2. o hash guardado é o do conteúdo? (apanha um índice, data ou raiz alterados)
         return currentHash.equals(calculateHash());
+    }
+
+    /**
+     * Prova de Merkle de uma transação deste bloco: mostra que ela está no
+     * bloco só com os hashes do caminho até à raiz.
+     *
+     * @param transaction transação em Base64
+     * @return prova (vazia se a transação não estiver no bloco)
+     */
+    public List<String> getMerkleProof(String transaction) {
+        return new MerkleTree(transactions).getProof(transaction);
+    }
+
+    /**
+     * APENAS PARA DEMONSTRAÇÃO E TESTES: troca uma transação do bloco sem
+     * recalcular a raiz nem o hash (simula um bloco adulterado no disco).
+     *
+     * @param position posição da transação no bloco
+     * @param transaction nova transação em Base64
+     */
+    public void tamper(int position, String transaction) {
+        transactions.set(position, transaction);
     }
 
     /**
@@ -109,8 +144,12 @@ public class Block implements Serializable {
         return previousHash;
     }
 
-    public String getData() {
-        return data;
+    public List<String> getTransactions() {
+        return Collections.unmodifiableList(transactions);
+    }
+
+    public String getMerkleRoot() {
+        return merkleRoot;
     }
 
     public String getValidator() {
@@ -132,8 +171,10 @@ public class Block implements Serializable {
     @Override
     public String toString() {
         String date = new SimpleDateFormat("dd/MM HH:mm:ss").format(new Date(timestamp));
-        return "#" + index + " [" + date + "] " + currentHash.substring(0, 8) + (isValid() ? " OK" : " CORROMPIDO");
+        return "#" + index + " [" + date + "] " + currentHash.substring(0, 8) + " (" + transactions.size()
+                + (transactions.size() == 1 ? " transação)" : " transações)") + (isValid() ? " OK" : " CORROMPIDO");
     }
 
-    private static final long serialVersionUID = 202611260001L;
+    // mudou ao passar a guardar várias transações e a raiz de Merkle (#33)
+    private static final long serialVersionUID = 202612150002L;
 }

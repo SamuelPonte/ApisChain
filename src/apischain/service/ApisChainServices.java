@@ -34,7 +34,8 @@ import java.util.List;
 public class ApisChainServices {
 
     /**
-     * Todas as transações da cadeia, pela ordem dos blocos.
+     * Todas as transações da cadeia, pela ordem dos blocos e, dentro de cada
+     * bloco, pela ordem em que foram juntas.
      *
      * @param chain cadeia
      * @return lista das transações
@@ -43,13 +44,15 @@ public class ApisChainServices {
     public static List<Transaction> getTransactions(BlockChain chain) throws Exception {
         List<Transaction> list = new ArrayList<>();
         for (Block b : chain.getChain()) {
-            list.add(Transaction.fromBase64(b.getData()));
+            for (String data : b.getTransactions()) {
+                list.add(Transaction.fromBase64(data));
+            }
         }
         return list;
     }
 
     /**
-     * Autoridades da rede: estão na transação do bloco de génese.
+     * Autoridades da rede: estão na transação de génese (a primeira do bloco 0).
      *
      * @param chain cadeia
      * @return lista das autoridades (vazia se a cadeia ainda não tiver génese)
@@ -59,7 +62,7 @@ public class ApisChainServices {
         if (chain.getSize() == 0) {
             return new ArrayList<>();
         }
-        GenesisTx genesis = (GenesisTx) Transaction.fromBase64(chain.get(0).getData());
+        GenesisTx genesis = (GenesisTx) Transaction.fromBase64(chain.get(0).getTransactions().get(0));
         return genesis.getAuthorities();
     }
 

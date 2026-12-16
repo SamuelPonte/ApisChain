@@ -103,7 +103,7 @@ public class TesteApisChain {
             todos &= ProofOfAuthority.countSignatures(b, ApisChainServices.getAuthorities(chain)) == 3;
         }
         check("todos os blocos têm as assinaturas das 3 autoridades", todos);
-        Block falso = new Block(chain.getSize(), "hash-inventado", "x", dgav.getDid());
+        Block falso = new Block(chain.getSize(), "hash-inventado", List.of("x"), dgav.getDid());
         check("um bloco que não aponta para o último é recusado pela cadeia", !chain.add(falso));
 
         // ------------------------------------------------------------------
