@@ -27,7 +27,7 @@ A versão completa (árvore de Merkle, 4 nós simulados, regras de negócio, fra
 - Proponente desligado (#11): a tentativa k do bloco n é da autoridade (n + k) módulo 3. Passa a vez ao fim de 5 segundos e a tentativa 2 espera o dobro. Cada autoridade só assina um bloco por índice (guardado no disco), por isso nunca entram dois blocos com o mesmo índice. Quem vota guarda o bloco e, se o proponente cair, acaba-o. Ao verificar, aceita-se qualquer autoridade da génese como proponente, porque quem recebe não sabe se houve tempo limite.
 - Limitação conhecida: se uma autoridade estiver desligada e as outras duas assinarem cada uma o seu bloco no mesmo índice, não entra nenhum enquanto ela não voltar. Para ser raro, as tentativas estão afastadas no tempo e as ligações RMI desistem ao fim de 2 segundos (por omissão esperaram 21).
 - Pressuposto: as autoridades não mentem de propósito (sem nós bizantinos). PBFT fica como evolução e exige pelo menos 4 validadores (3f + 1).
-- Dois modos: local (a aplicação, até à #12, com as chaves das três autoridades no mesmo computador) e em rede (#11, cada autoridade no seu nó, só com a sua chave e a sua cópia da cadeia).
+- Dois modos: local (só nos testes, com as chaves das três autoridades no mesmo programa) e em rede (#11 e #12: a aplicação corre um nó por interveniente, cada autoridade só com a sua chave e cada nó com a sua cópia da cadeia).
 - Rede P2P (Fase 3) com Java RMI, como no `Distributed_2025` do professor: cada nó é um objeto remoto (`UnicastRemoteObject`) com uma interface remota; liga-se a outro pelo endereço `//host:porta/nome`; propaga transações e blocos chamando o mesmo método em todos os nós que conhece (se já tem o dado, não faz nada); um nó que dá `RemoteException` sai da lista. Tudo o que chega da rede é verificado (assinaturas e regras).
 - Regras dos validadores (só de segurança): a assinatura verifica com a chave do autor que está na cadeia; cada tipo de credencial só é emitido pelo papel certo; o id da credencial é único; o DID do apicultor tem de ser o derivado da sua chave pública e só se regista uma vez; só a DGAV revoga, uma vez e só credenciais que existem.
 - 5 tipos de credencial: `REGISTO_APICULTOR` e `REGISTO_APIARIO` (DGAV), `LOTE` (apicultor), `ANALISE_LOTE` (Laboratório), `CERTIFICADO_ORIGEM` (DOP).
@@ -56,11 +56,11 @@ A versão simples está no `main` desde o PR #32 (cerca de 3 400 linhas); compil
 - `apischain.network`: `RemoteNodeInterface`, `RemoteNodeObject` (rede #10 e consenso #11: `connect`, `startConsensus`), `NodeListener`, `TimeoutSocketFactory`.
 - `apischain.identity`: `DigitalID`, `Role`, `Credential`, `CredentialType`, `OffChainStore`.
 - `apischain.transactions`: `Transaction` (abstrata e assinada), `GenesisTx`, `Authority`, `IssueCredentialTx`, `RevokeTx`.
-- `apischain.service`: `ApisChain` (emitir, revogar, verificar; cria as autoridades e a génese na primeira vez) e `ApisChainServices` (consultas à cadeia e regras dos validadores, como o DigitalIDServices do professor).
-- `apischain.gui`: `LoginFrame` (Entrar, Criar chaves, Consumidor; é o `main.class`) e `ApisChainGUI` (Credenciais, Verificar, Blockchain). O consenso corre noutra thread e o ecrã atualiza com `SwingUtilities.invokeLater`.
-- `apischain.test`: `TesteApisChain` (génese, registos, lote, análise e certificado, rotação e assinaturas, verificação, análise alterada fora da cadeia, revogação, gravar e reabrir), `TesteIdentidade` e `TesteMerkle` (árvore, blocos com várias transações, prova de Merkle, bloco adulterado, última transação repetida; 24 verificações), `TesteRede` (16) e `TesteConsenso` (três autoridades e um consumidor em rede; 31 verificações). `NoRede` e `NoConsenso` são nós de consola, um por processo.
+- `apischain.service`: `ApisChain` (emitir, revogar, verificar; em rede, #12: `createGenesis`, arranque do nó, emitir sem esperar pelo bloco, `isConfirmed`, credencial completa pedida aos outros nós; no modo local cria as autoridades e a génese na primeira vez) e `ApisChainServices` (consultas à cadeia e regras dos validadores, como o DigitalIDServices do professor).
+- `apischain.gui`: `LoginFrame` (Entrar com porta e endereço de um nó, Consumidor, Criar chaves, Génese; é o `main.class`) e `ApisChainGUI` (Credenciais, Verificar, Blockchain, Rede; é o `NodeListener` do nó). Cada janela é um programa com o seu nó (#12). O ecrã atualiza com `SwingUtilities.invokeLater` quando chega um bloco.
+- `apischain.test`: `TesteApisChain` (génese, registos, lote, análise e certificado, rotação e assinaturas, verificação, análise alterada fora da cadeia, revogação, gravar e reabrir), `TesteIdentidade` e `TesteMerkle` (árvore, blocos com várias transações, prova de Merkle, bloco adulterado, última transação repetida; 24 verificações), `TesteRede` (18), `TesteConsenso` (três autoridades e um consumidor em rede; 31 verificações) e `TesteServicoRede` (#12: percurso de um lote com cada passo num nó e o consumidor a verificar num nó que não vota; 16 verificações). `NoRede` e `NoConsenso` são nós de consola, um por processo.
 
-Demonstração: palavra-passe das autoridades `abelha2026`; apagar a pasta `data/` antes de cada ensaio. A interface não tem botão para adulterar: para mostrar a deteção de uma análise alterada, correr o `TesteApisChain` (secção 6).
+Demonstração: palavra-passe das autoridades `abelha2026`; apagar a pasta `data/` antes de cada ensaio. Como arrancar os nós num e em dois computadores: `docs/guia_nos.md`. A interface não tem botão para adulterar: para mostrar a deteção de uma análise alterada, correr o `TesteApisChain` (secção 6).
 
 Diagramas da Fase 2 em `docs/`: `diagrama_arquitetura_fase2`, `diagrama_fluxo_fase2` e `diagrama_classes_fase2` (fonte `.dot`, `.png` e `.svg`). O `docs/decisoes_fase2.md` é da versão completa e o PR #29 foi fechado sem merge (descrevia a versão completa).
 
@@ -74,16 +74,16 @@ O enunciado pede (secções 3.2 e 4.1): árvores de Merkle no núcleo, rede P2P 
 | #33 | Árvore de Merkle: várias transações por bloco | Samuel | feita (PR #36) |
 | #37 | Número de transações no hash do bloco | Samuel | feita (PR #39) |
 | #10 | Rede P2P com RMI: nós, ligações, propagação | André | feita (PR #35) |
-| #11 | Consenso PoA e sincronização da cadeia sobre a rede | Samuel | 30 dez |
-| #12 | Um processo por nó, com a sua interface e o serviço sobre a rede | André | a combinar |
+| #11 | Consenso PoA e sincronização da cadeia sobre a rede | Samuel | feita (PR #40) |
+| #12 | Um processo por nó, com a sua interface e o serviço sobre a rede | André | em curso |
 | #13 | Testes com vários nós e relatório final | Os dois | 7 jan |
 | #14 | Preparar a defesa sem IA | Os dois | 10 jan |
 
 O material do professor chegou a 9 dez (`Distributed_2025.zip`): a #33 e a #10 podem começar e seguem o estilo desse código. A #14 (explicar as classes da versão simples) e o plano de testes da #13 podem avançar em paralelo.
 
 Decisões ainda por tomar (escrever aqui quando se decidirem):
-- como todos os nós ficam com a mesma génese (#12): proposta em baixo, aceite pelo Samuel no #38;
-- onde o consumidor vai buscar a credencial completa, que hoje só está no `OffChainStore` local (#12).
+- como todos os nós ficam com a mesma génese (#12): proposta em baixo, aceite pelo Samuel no #38 e feita na #12 (`ApisChain.createGenesis`, separador Génese);
+- onde o consumidor vai buscar a credencial completa (#12): ao nó do emissor, pelo método remoto `getCredential(id)`. Quem pede não confia em quem responde: só aceita a credencial se o hash dela for o que está na cadeia. Na cadeia continuam só os hashes (RGPD). Proposta na #12, a confirmar com o Samuel.
 
 ### Génese comum (proposta para a #12)
 Hoje cada `ApisChain` cria as três autoridades e a génese na sua pasta `data/`. Em rede isso não serve: cada autoridade tem de ter a sua chave privada só no seu computador, e todos os nós têm de ter exatamente o mesmo bloco 0.

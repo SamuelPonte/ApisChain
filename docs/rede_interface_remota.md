@@ -33,9 +33,18 @@ Como se arranca um nó (exemplo completo em `apischain.test.NoConsenso`):
 
 O `NodeListener` tem mais um aviso, `onBlock(Block)`, quando entra um bloco.
 
+## Serviço sobre a rede (#12)
+
+| Método | O que faz |
+|---|---|
+| `int getChainSize()` | número de blocos deste nó. O `connect` e o `sync` usam-no para só pedirem a cadeia toda (`getBlockChain`) quando a do outro nó é maior |
+| `Credential getCredential(String id)` | a credencial completa que este nó guarda fora da cadeia (a do emissor), ou `null`. Quem a pede só a aceita se o hash for o que está na cadeia, por isso não precisa de confiar neste nó |
+
+A aplicação (`LoginFrame` e `ApisChainGUI`) arranca um nó por interveniente através do `ApisChain` em modo rede, como no exemplo acima. O `ApisChain` é o `NodeListener` do nó e passa os avisos à janela. Também instala o `TimeoutSocketFactory` nos nós que não votam.
+
 ## Notas
 
 - Os métodos do nó não são `synchronized`: o A chama o B e o B chama o A de volta noutra thread, e com `synchronized` o A ficava à espera de si próprio. Usam-se coleções concorrentes, como o professor.
 - O nó verifica as assinaturas com a cadeia que recebe no construtor. Uma transação de um apicultor só é aceite depois de o seu registo estar num bloco (antes disso a cadeia não tem a chave dele).
 - Uma transação que as regras recusam fica nas pendentes e nunca entra num bloco. Para avisar logo quem a emite, chamar `ApisChainServices.validate` antes de a enviar (#12).
-- A génese tem de ser a mesma em todos os nós. Proposta no `CONTEXTO.md` (secção "Génese comum"): a DGAV cria o bloco 0 uma vez, cada nó conhece o hash dele à partida e só aceita uma cadeia recebida por `getBlockChain()` se o bloco 0 tiver esse hash e todos os blocos tiverem o quórum de assinaturas. Para já, os processos de teste (`apischain.test.NoRede`) partilham a pasta `data/` no mesmo computador.
+- A génese tem de ser a mesma em todos os nós. Proposta no `CONTEXTO.md` (secção "Génese comum"): a DGAV cria o bloco 0 uma vez, cada nó conhece o hash dele à partida e só aceita uma cadeia recebida por `getBlockChain()` se o bloco 0 tiver esse hash e todos os blocos tiverem o quórum de assinaturas. Feito na #12: a DGAV cria a génese no separador Génese e o hash fica em `data/rede/genesis.hash`.
