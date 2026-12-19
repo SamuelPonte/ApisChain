@@ -7,6 +7,7 @@
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::://
 package apischain.network;
 
+import apischain.core.Block;
 import apischain.transactions.Transaction;
 
 /**
@@ -14,7 +15,8 @@ import apischain.transactions.Transaction;
  *
  * Diferenças face ao Nodelistener do professor:
  * 1. onTransaction recebe a Transaction e não um texto;
- * 2. onDisconnect avisa quando um nó inativo sai da rede.
+ * 2. onDisconnect avisa quando um nó inativo sai da rede;
+ * 3. onBlock avisa quando entra um bloco na cadeia deste nó (#11).
  */
 public interface NodeListener {
 
@@ -45,6 +47,13 @@ public interface NodeListener {
      * @param transaction transação
      */
     void onTransaction(Transaction transaction);
+
+    /**
+     * Entrou um bloco na cadeia deste nó (já verificado e com quórum).
+     *
+     * @param block bloco
+     */
+    void onBlock(Block block);
 
     /**
      * Aconteceu um erro (por exemplo, uma transação recusada).

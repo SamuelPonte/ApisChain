@@ -24,8 +24,10 @@ A versão completa (árvore de Merkle, 4 nós simulados, regras de negócio, fra
 - Hash SHA3-256 em Base64; assinaturas SHA3-256withRSA.
 - Um bloco guarda várias transações em Base64 e a raiz da árvore de Merkle delas; o hash do bloco usa a raiz (#33) e o número de transações, para apanhar a última repetida (#37). A `MerkleTree` vem do `Distributed_2025` do professor, com SHA3-256 e duas correções (último elemento de um nível ímpar e `isValid`). O consenso verifica cada transação contra a cadeia mais as já aceites para o bloco; as recusadas ficam de fora. Sem nonce nem dificuldade (não há mineração).
 - Consenso Proof of Authority com votação. As autoridades (DGAV, Laboratório e DOP) estão declaradas no bloco de génese. O proponente roda (o bloco n é proposto pela autoridade n módulo 3), verifica as regras, cria o bloco e assina o hash; as outras confirmam que o bloco está íntegro e assinado pelo proponente e votam (assinam o hash). O bloco entra com 2 assinaturas em 3; a do proponente conta como uma.
+- Proponente desligado (#11): a tentativa k do bloco n é da autoridade (n + k) módulo 3. Passa a vez ao fim de 5 segundos e a tentativa 2 espera o dobro. Cada autoridade só assina um bloco por índice (guardado no disco), por isso nunca entram dois blocos com o mesmo índice. Quem vota guarda o bloco e, se o proponente cair, acaba-o. Ao verificar, aceita-se qualquer autoridade da génese como proponente, porque quem recebe não sabe se houve tempo limite.
+- Limitação conhecida: se uma autoridade estiver desligada e as outras duas assinarem cada uma o seu bloco no mesmo índice, não entra nenhum enquanto ela não voltar. Para ser raro, as tentativas estão afastadas no tempo e as ligações RMI desistem ao fim de 2 segundos (por omissão esperaram 21).
 - Pressuposto: as autoridades não mentem de propósito (sem nós bizantinos). PBFT fica como evolução e exige pelo menos 4 validadores (3f + 1).
-- Uma só cadeia, num só computador: as chaves privadas das três autoridades estão no mesmo computador para poderem assinar. Na Fase 3 cada autoridade fica no seu nó, só com a sua chave (#11).
+- Dois modos: local (a aplicação, até à #12, com as chaves das três autoridades no mesmo computador) e em rede (#11, cada autoridade no seu nó, só com a sua chave e a sua cópia da cadeia).
 - Rede P2P (Fase 3) com Java RMI, como no `Distributed_2025` do professor: cada nó é um objeto remoto (`UnicastRemoteObject`) com uma interface remota; liga-se a outro pelo endereço `//host:porta/nome`; propaga transações e blocos chamando o mesmo método em todos os nós que conhece (se já tem o dado, não faz nada); um nó que dá `RemoteException` sai da lista. Tudo o que chega da rede é verificado (assinaturas e regras).
 - Regras dos validadores (só de segurança): a assinatura verifica com a chave do autor que está na cadeia; cada tipo de credencial só é emitido pelo papel certo; o id da credencial é único; o DID do apicultor tem de ser o derivado da sua chave pública e só se regista uma vez; só a DGAV revoga, uma vez e só credenciais que existem.
 - 5 tipos de credencial: `REGISTO_APICULTOR` e `REGISTO_APIARIO` (DGAV), `LOTE` (apicultor), `ANALISE_LOTE` (Laboratório), `CERTIFICADO_ORIGEM` (DOP).
@@ -50,12 +52,13 @@ A versão completa (árvore de Merkle, 4 nós simulados, regras de negócio, fra
 A versão simples está no `main` desde o PR #32 (cerca de 3 400 linhas); compila e os dois testes passam (`TesteApisChain` com 23 verificações e `TesteIdentidade` com 26). A branch `versao-simples` fica como a versão entregue na Fase 2.
 - `apischain.utils`: `SecurityUtils` (hash, RSA, chaves em ficheiro com AES-GCM e PBKDF2), `Conversion`.
 - `apischain.core`: `Block` (índice, data, hash anterior, transações, raiz de Merkle, proponente, assinatura e votos), `MerkleTree` (raiz, prova e verificação; desde a #33), `Vote`, `BlockChain` (`add` com 3 verificações, `getInvalidIndex`, `save`/`load`).
-- `apischain.consensus`: `ProofOfAuthority` (`addTransaction`, `quorum`, `countSignatures`). Faz o papel do MinerPOW das aulas.
+- `apischain.consensus`: `ProofOfAuthority` (local: `addTransaction`; em rede, #11: `createGenesis`, `createBlock`, `vote`, `addBlock`, `sync`, `verifyChain`; `quorum`, `countSignatures`). Faz o papel do MinerPOW das aulas.
+- `apischain.network`: `RemoteNodeInterface`, `RemoteNodeObject` (rede #10 e consenso #11: `connect`, `startConsensus`), `NodeListener`, `TimeoutSocketFactory`.
 - `apischain.identity`: `DigitalID`, `Role`, `Credential`, `CredentialType`, `OffChainStore`.
 - `apischain.transactions`: `Transaction` (abstrata e assinada), `GenesisTx`, `Authority`, `IssueCredentialTx`, `RevokeTx`.
 - `apischain.service`: `ApisChain` (emitir, revogar, verificar; cria as autoridades e a génese na primeira vez) e `ApisChainServices` (consultas à cadeia e regras dos validadores, como o DigitalIDServices do professor).
 - `apischain.gui`: `LoginFrame` (Entrar, Criar chaves, Consumidor; é o `main.class`) e `ApisChainGUI` (Credenciais, Verificar, Blockchain). O consenso corre noutra thread e o ecrã atualiza com `SwingUtilities.invokeLater`.
-- `apischain.test`: `TesteApisChain` (génese, registos, lote, análise e certificado, rotação e assinaturas, verificação, análise alterada fora da cadeia, revogação, gravar e reabrir), `TesteIdentidade` e `TesteMerkle` (árvore, blocos com várias transações, prova de Merkle, bloco adulterado, última transação repetida; 24 verificações).
+- `apischain.test`: `TesteApisChain` (génese, registos, lote, análise e certificado, rotação e assinaturas, verificação, análise alterada fora da cadeia, revogação, gravar e reabrir), `TesteIdentidade` e `TesteMerkle` (árvore, blocos com várias transações, prova de Merkle, bloco adulterado, última transação repetida; 24 verificações), `TesteRede` (16) e `TesteConsenso` (três autoridades e um consumidor em rede; 31 verificações). `NoRede` e `NoConsenso` são nós de consola, um por processo.
 
 Demonstração: palavra-passe das autoridades `abelha2026`; apagar a pasta `data/` antes de cada ensaio. A interface não tem botão para adulterar: para mostrar a deteção de uma análise alterada, correr o `TesteApisChain` (secção 6).
 
@@ -69,7 +72,7 @@ O enunciado pede (secções 3.2 e 4.1): árvores de Merkle no núcleo, rede P2P 
 | Issue | O quê | Quem | Até |
 |---|---|---|---|
 | #33 | Árvore de Merkle: várias transações por bloco | Samuel | feita (PR #36) |
-| #37 | Número de transações no hash do bloco | Samuel | a combinar |
+| #37 | Número de transações no hash do bloco | Samuel | feita (PR #39) |
 | #10 | Rede P2P com RMI: nós, ligações, propagação | André | feita (PR #35) |
 | #11 | Consenso PoA e sincronização da cadeia sobre a rede | Samuel | 30 dez |
 | #12 | Um processo por nó, com a sua interface e o serviço sobre a rede | André | a combinar |
@@ -79,7 +82,6 @@ O enunciado pede (secções 3.2 e 4.1): árvores de Merkle no núcleo, rede P2P 
 O material do professor chegou a 9 dez (`Distributed_2025.zip`): a #33 e a #10 podem começar e seguem o estilo desse código. A #14 (explicar as classes da versão simples) e o plano de testes da #13 podem avançar em paralelo.
 
 Decisões ainda por tomar (escrever aqui quando se decidirem):
-- o que acontece se o proponente da vez estiver desligado (#11);
 - como todos os nós ficam com a mesma génese (#12): proposta em baixo, aceite pelo Samuel no #38;
 - onde o consumidor vai buscar a credencial completa, que hoje só está no `OffChainStore` local (#12).
 
@@ -87,17 +89,17 @@ Decisões ainda por tomar (escrever aqui quando se decidirem):
 Hoje cada `ApisChain` cria as três autoridades e a génese na sua pasta `data/`. Em rede isso não serve: cada autoridade tem de ter a sua chave privada só no seu computador, e todos os nós têm de ter exatamente o mesmo bloco 0.
 
 1. **Chaves.** Cada autoridade cria a sua identidade no seu computador (`DigitalID.create`). A parte pública (os ficheiros `.id`, com nome, papel, chave pública e DID, e `.pub`, que o `DigitalID.load` também lê) é copiada para o computador da DGAV. A chave privada (`.priv`) nunca sai de onde foi criada.
-2. **Génese.** A DGAV cria a `GenesisTx` com as três autoridades, assina-a e cria o bloco 0, uma só vez. O bloco 0 não precisa de votos: é a raiz de confiança e é aceite pela regra seguinte. Por isso não pode entrar pelo consenso atual, que pede 2 assinaturas em 3 e só a DGAV assina; é preciso outro caminho só para criar o bloco 0 (#11, porque mexe no consenso).
+2. **Génese.** A DGAV cria a `GenesisTx` com as três autoridades, assina-a e cria o bloco 0, uma só vez. O bloco 0 não precisa de votos: é a raiz de confiança e é aceite pela regra seguinte. Por isso não pode entrar pelo consenso atual, que pede 2 assinaturas em 3 e só a DGAV assina; o caminho próprio é o `ProofOfAuthority.createGenesis` (#11).
 3. **Impressão digital.** O hash do bloco 0 é conhecido por todos à partida, como o bloco de génese do Bitcoin, que vem escrito no programa. Cada nó arranca com esse hash (argumento ou ficheiro `data/genesis.hash`).
 4. **Nó que arranca.** Liga-se a um nó conhecido e pede-lhe a cadeia (`getBlockChain()`, #11). Só a aceita se:
    - o hash do bloco 0 for o da impressão digital **e** o bloco 0 passar no `isValid()` (comparar só o `getCurrentHash()` não chega, porque é um campo guardado: trocar as autoridades dentro do bloco 0 não o muda);
    - todos os blocos, incluindo o 0, estiverem ligados e íntegros (`isValid()`);
-   - cada bloco depois do 0 tiver sido proposto pela autoridade da vez, tiver o quórum de assinaturas das autoridades da génese (`countSignatures`) e as suas transações cumprirem as regras (`ApisChainServices.validate`).
+   - cada bloco depois do 0 tiver sido proposto e assinado por uma autoridade da génese, tiver o quórum de assinaturas das autoridades da génese (`countSignatures`) e as suas transações cumprirem as regras (`ApisChainServices.validate`).
 
-   A mesma verificação corre ao abrir a cadeia do disco, e não só quando vem da rede. Assim resolve também a limitação de hoje: ao carregar a cadeia só se verificam os hashes.
+   A mesma verificação corre ao abrir a cadeia do disco, e não só quando vem da rede. Feito na #11 (`verifyChain`): antes, ao carregar a cadeia, só se verificavam os hashes.
 5. **Consumidor.** O nó do consumidor faz o mesmo, sem chaves: só lê e verifica.
 
-Para os testes num só computador, os processos podem continuar a partilhar a pasta `data/`. Depende do `getBlockChain()`, da verificação do quórum e da criação do bloco 0 na #11, e da #37 (muda o hash de todos os blocos, incluindo o do bloco 0).
+O `NoConsenso` (#11) já arranca assim, com um ficheiro de cadeia por nó; só as chaves e o hash do bloco 0 estão na mesma pasta (`data/rede`), por ser um só computador.
 
 ## Plano até 11 jan (proposta)
 | Quando | O quê |
