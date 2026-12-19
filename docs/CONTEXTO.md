@@ -80,19 +80,24 @@ O material do professor chegou a 9 dez (`Distributed_2025.zip`): a #33 e a #10 p
 
 Decisões ainda por tomar (escrever aqui quando se decidirem):
 - o que acontece se o proponente da vez estiver desligado (#11);
-- como todos os nós ficam com a mesma génese (#12): proposta em baixo, a confirmar com o Samuel;
+- como todos os nós ficam com a mesma génese (#12): proposta em baixo, aceite pelo Samuel no #38;
 - onde o consumidor vai buscar a credencial completa, que hoje só está no `OffChainStore` local (#12).
 
 ### Génese comum (proposta para a #12)
 Hoje cada `ApisChain` cria as três autoridades e a génese na sua pasta `data/`. Em rede isso não serve: cada autoridade tem de ter a sua chave privada só no seu computador, e todos os nós têm de ter exatamente o mesmo bloco 0.
 
-1. **Chaves.** Cada autoridade cria a sua identidade no seu computador (`DigitalID.create`). A parte pública (`.id`: nome, papel, chave pública e DID) é copiada para o computador da DGAV. A chave privada nunca sai de onde foi criada.
-2. **Génese.** A DGAV cria a `GenesisTx` com as três autoridades, assina-a e cria o bloco 0, uma só vez. O bloco 0 não precisa de votos: é a raiz de confiança e é aceite pela regra seguinte.
+1. **Chaves.** Cada autoridade cria a sua identidade no seu computador (`DigitalID.create`). A parte pública (os ficheiros `.id`, com nome, papel, chave pública e DID, e `.pub`, que o `DigitalID.load` também lê) é copiada para o computador da DGAV. A chave privada (`.priv`) nunca sai de onde foi criada.
+2. **Génese.** A DGAV cria a `GenesisTx` com as três autoridades, assina-a e cria o bloco 0, uma só vez. O bloco 0 não precisa de votos: é a raiz de confiança e é aceite pela regra seguinte. Por isso não pode entrar pelo consenso atual, que pede 2 assinaturas em 3 e só a DGAV assina; é preciso outro caminho só para criar o bloco 0 (#11, porque mexe no consenso).
 3. **Impressão digital.** O hash do bloco 0 é conhecido por todos à partida, como o bloco de génese do Bitcoin, que vem escrito no programa. Cada nó arranca com esse hash (argumento ou ficheiro `data/genesis.hash`).
-4. **Nó que arranca.** Liga-se a um nó conhecido e pede-lhe a cadeia (`getBlockChain()`, #11). Só a aceita se o hash do bloco 0 for o da impressão digital e se, a partir daí, todos os blocos estiverem ligados, íntegros e com o quórum de assinaturas das autoridades da génese (`countSignatures`). Isto também resolve a limitação de hoje: ao carregar a cadeia só se verificam os hashes.
+4. **Nó que arranca.** Liga-se a um nó conhecido e pede-lhe a cadeia (`getBlockChain()`, #11). Só a aceita se:
+   - o hash do bloco 0 for o da impressão digital **e** o bloco 0 passar no `isValid()` (comparar só o `getCurrentHash()` não chega, porque é um campo guardado: trocar as autoridades dentro do bloco 0 não o muda);
+   - todos os blocos, incluindo o 0, estiverem ligados e íntegros (`isValid()`);
+   - cada bloco depois do 0 tiver sido proposto pela autoridade da vez, tiver o quórum de assinaturas das autoridades da génese (`countSignatures`) e as suas transações cumprirem as regras (`ApisChainServices.validate`).
+
+   A mesma verificação corre ao abrir a cadeia do disco, e não só quando vem da rede. Assim resolve também a limitação de hoje: ao carregar a cadeia só se verificam os hashes.
 5. **Consumidor.** O nó do consumidor faz o mesmo, sem chaves: só lê e verifica.
 
-Para os testes num só computador, os processos podem continuar a partilhar a pasta `data/`. Depende do `getBlockChain()` e da verificação do quórum na #11.
+Para os testes num só computador, os processos podem continuar a partilhar a pasta `data/`. Depende do `getBlockChain()`, da verificação do quórum e da criação do bloco 0 na #11, e da #37 (muda o hash de todos os blocos, incluindo o do bloco 0).
 
 ## Plano até 11 jan (proposta)
 | Quando | O quê |
