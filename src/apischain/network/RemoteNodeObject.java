@@ -11,6 +11,8 @@ import apischain.consensus.ProofOfAuthority;
 import apischain.core.Block;
 import apischain.core.BlockChain;
 import apischain.core.Vote;
+import apischain.identity.Credential;
+import apischain.identity.OffChainStore;
 import apischain.service.ApisChainServices;
 import apischain.transactions.Transaction;
 import apischain.utils.RMI;
@@ -67,6 +69,7 @@ public class RemoteNodeObject extends UnicastRemoteObject implements RemoteNodeI
     private final Map<String, RemoteNodeInterface> network = new ConcurrentHashMap<>(); // endereço → nó
     private final List<Transaction> transactions = new CopyOnWriteArrayList<>();          // pendentes, pela ordem de chegada
     private final Set<String> known = ConcurrentHashMap.newKeySet();                       // assinaturas das que já se viram
+    private volatile OffChainStore offChain;                                   // credenciais completas deste nó (pode ser null)
 
     // tempo que se espera pelo proponente antes de passar a vez, em milissegundos
     public static final long TIMEOUT = 5000;
@@ -304,6 +307,27 @@ public class RemoteNodeObject extends UnicastRemoteObject implements RemoteNodeI
         return chain;
     }
 
+    @Override
+    public int getChainSize() throws RemoteException {
+        return chain.getSize();
+    }
+
+    @Override
+    public Credential getCredential(String id) throws RemoteException {
+        // pela rede segue uma cópia; quem pede confirma o hash com o da cadeia
+        OffChainStore store = offChain;
+        return store == null ? null : store.get(id);
+    }
+
+    /**
+     * Credenciais completas que este nó pode entregar a quem as pedir (#12).
+     *
+     * @param offChain armazém fora da cadeia deste nó
+     */
+    public void setOffChain(OffChainStore offChain) {
+        this.offChain = offChain;
+    }
+
     /**
      * Liga este nó a outro e fica com a cadeia e as pendentes dele.
      *
@@ -319,7 +343,8 @@ public class RemoteNodeObject extends UnicastRemoteObject implements RemoteNodeI
         // 3. outra vez, para o caso de ter entrado um bloco entre os passos 1 e 2
         sync(node);
         // 4. se é o outro que está atrasado, o último bloco faz com que ele peça os que lhe faltam
-        if (node.getBlockChain().getSize() < chain.getSize()) {
+        //    (getChainSize: para comparar não é preciso trazer a cadeia toda)
+        if (node.getChainSize() < chain.getSize()) {
             node.addBlock(chain.getLastBlock());
         }
     }
@@ -328,6 +353,10 @@ public class RemoteNodeObject extends UnicastRemoteObject implements RemoteNodeI
      * Pede a cadeia a um nó e acrescenta os blocos que faltam neste.
      */
     private void sync(RemoteNodeInterface node) throws Exception {
+        // só se pede a cadeia (que pode ser grande) se a do outro nó tiver mais blocos
+        if (node.getChainSize() <= chain.getSize()) {
+            return;
+        }
         for (Block block : poa.sync(node.getBlockChain())) {
             blockAdded(block);
         }

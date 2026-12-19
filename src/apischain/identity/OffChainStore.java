@@ -9,7 +9,8 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
-import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Armazém das credenciais completas, FORA da cadeia (RGPD).
@@ -20,8 +21,9 @@ import java.util.HashMap;
  */
 public class OffChainStore {
 
-    // credenciais indexadas pelo id
-    private HashMap<String, Credential> credentials = new HashMap<>();
+    // credenciais indexadas pelo id; é um mapa concorrente porque, na rede, outro
+    // nó pode pedir uma credencial (getCredential) enquanto este emite outra (#12)
+    private Map<String, Credential> credentials = new ConcurrentHashMap<>();
 
     /**
      * Guarda uma credencial (substitui se já existir uma com o mesmo id).
@@ -85,7 +87,7 @@ public class OffChainStore {
     @SuppressWarnings("unchecked")
     public void load(String fileName) throws Exception {
         try (ObjectInputStream in = new ObjectInputStream(new FileInputStream(fileName))) {
-            this.credentials = (HashMap<String, Credential>) in.readObject();
+            this.credentials = new ConcurrentHashMap<>((Map<String, Credential>) in.readObject());
         }
     }
 
