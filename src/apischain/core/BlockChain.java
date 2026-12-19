@@ -12,9 +12,9 @@ import java.io.FileOutputStream;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Cadeia de blocos (o "livro-razão").
@@ -28,8 +28,9 @@ public class BlockChain implements Serializable {
     // hash "anterior" do bloco de génese, que não tem bloco anterior
     public static final String GENESIS_PREVIOUS_HASH = String.format("%08d", 0);
 
-    // lista de blocos, do génese (índice 0) ao último
-    private ArrayList<Block> chain = new ArrayList<>();
+    // lista de blocos, do génese (índice 0) ao último; é uma coleção concorrente porque,
+    // na rede, uma thread pode ler a cadeia enquanto outra acrescenta um bloco
+    private List<Block> chain = new CopyOnWriteArrayList<>();
 
     /**
      * Hash do último bloco (ou o valor do génese se a cadeia estiver vazia).
@@ -131,7 +132,7 @@ public class BlockChain implements Serializable {
     @SuppressWarnings("unchecked")
     public void load(String fileName) throws Exception {
         try (ObjectInputStream in = new ObjectInputStream(new FileInputStream(fileName))) {
-            this.chain = (ArrayList<Block>) in.readObject();
+            this.chain = new CopyOnWriteArrayList<>((List<Block>) in.readObject());
         }
     }
 
@@ -144,5 +145,6 @@ public class BlockChain implements Serializable {
         return txt.toString();
     }
 
-    private static final long serialVersionUID = 202611110004L;
+    // mudou ao passar a lista para uma coleção concorrente (#11)
+    private static final long serialVersionUID = 202612190002L;
 }

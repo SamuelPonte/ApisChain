@@ -7,6 +7,9 @@
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::://
 package apischain.network;
 
+import apischain.core.Block;
+import apischain.core.BlockChain;
+import apischain.core.Vote;
 import apischain.transactions.Transaction;
 import java.rmi.Remote;
 import java.rmi.RemoteException;
@@ -18,8 +21,8 @@ import java.util.List;
  * Tudo o que um método remoto recebe ou devolve viaja serializado, por isso
  * as transações têm de ser Serializable (já são, como nas aulas).
  *
- * Os métodos do consenso (vote, addBlock, getBlockChain) são acrescentados
- * na #11: ver docs/rede_interface_remota.md.
+ * Os métodos do consenso (vote, addBlock, getBlockChain) são da #11: ver
+ * docs/rede_interface_remota.md.
  *
  * Diferenças face ao professor: as transações são objetos Transaction
  * assinados e não textos.
@@ -65,4 +68,32 @@ public interface RemoteNodeInterface extends Remote {
      * @throws RemoteException erro de comunicação
      */
     List<Transaction> getTransactions() throws RemoteException;
+
+    //:::::::::::::::::::: C O N S E N S O ::::::::::::::::::::::
+
+    /**
+     * O proponente pede o voto deste nó num bloco.
+     *
+     * @param block bloco proposto, assinado pelo proponente
+     * @return voto, ou null se recusar ou se este nó não for uma autoridade
+     * @throws RemoteException erro de comunicação
+     */
+    Vote vote(Block block) throws RemoteException;
+
+    /**
+     * Recebe um bloco já votado. Se já o tem, não faz nada; senão verifica-o,
+     * acrescenta-o à cadeia, tira as suas transações das pendentes e envia-o
+     * aos outros nós.
+     *
+     * @param block bloco com as assinaturas
+     * @throws RemoteException erro de comunicação
+     */
+    void addBlock(Block block) throws RemoteException;
+
+    /**
+     * @return cadeia deste nó, para outro nó se sincronizar (quem a recebe tem
+     * de a verificar)
+     * @throws RemoteException erro de comunicação
+     */
+    BlockChain getBlockChain() throws RemoteException;
 }
