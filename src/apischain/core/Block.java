@@ -24,8 +24,8 @@ import java.util.List;
  *   e não Proof of Work (não há mineração);
  * - guarda o índice e a data;
  * - guarda a lista de transações e a raiz de Merkle; o hash do bloco usa a
- *   raiz (e não as transações), por isso uma transação alterada muda a raiz
- *   e o bloco deixa de ser válido;
+ *   raiz e o número de transações (e não as transações), por isso uma
+ *   transação alterada ou repetida faz o bloco deixar de ser válido;
  * - guarda quem o propôs (validator), a assinatura do proponente e os votos
  *   (assinaturas) das outras autoridades.
  */
@@ -66,15 +66,18 @@ public class Block implements Serializable {
     }
 
     /**
-     * Hash do bloco: índice, data, hash anterior, raiz de Merkle e validador.
+     * Hash do bloco: índice, data, hash anterior, número de transações, raiz de
+     * Merkle e validador.
      *
      * @return hash SHA3-256 em Base64
      */
     public String calculateHash() {
         // o "" no início obriga o Java a juntar como texto; sem ele, index + timestamp
-        // seria uma SOMA de números e blocos diferentes podiam dar o mesmo resultado
+        // seria uma SOMA de números e blocos diferentes podiam dar o mesmo resultado.
+        // o número de transações entra porque [a, b, c] e [a, b, c, c] têm a mesma raiz:
+        // sem ele, repetir a última transação não mudava o hash (como no Bitcoin, CVE-2012-2459)
         return SecurityUtils.getHash("" + index + "|" + timestamp + "|" + previousHash
-                + "|" + merkleRoot + "|" + validator);
+                + "|" + transactions.size() + "|" + merkleRoot + "|" + validator);
     }
 
     /**
@@ -88,7 +91,8 @@ public class Block implements Serializable {
         if (!merkleRoot.equals(new MerkleTree(transactions).getRoot())) {
             return false;
         }
-        // 2. o hash guardado é o do conteúdo? (apanha um índice, data ou raiz alterados)
+        // 2. o hash guardado é o do conteúdo? (apanha um índice, data ou raiz alterados
+        //    e a última transação repetida, porque o número de transações está no hash)
         return currentHash.equals(calculateHash());
     }
 
@@ -104,14 +108,20 @@ public class Block implements Serializable {
     }
 
     /**
-     * APENAS PARA DEMONSTRAÇÃO E TESTES: troca uma transação do bloco sem
-     * recalcular a raiz nem o hash (simula um bloco adulterado no disco).
+     * APENAS PARA DEMONSTRAÇÃO E TESTES: troca uma transação do bloco, ou
+     * acrescenta uma no fim, sem recalcular a raiz nem o hash (simula um bloco
+     * adulterado no disco).
      *
-     * @param position posição da transação no bloco
+     * @param position posição da transação no bloco (o tamanho da lista para
+     *                 acrescentar no fim)
      * @param transaction nova transação em Base64
      */
     public void tamper(int position, String transaction) {
-        transactions.set(position, transaction);
+        if (position == transactions.size()) {
+            transactions.add(transaction);
+        } else {
+            transactions.set(position, transaction);
+        }
     }
 
     /**
@@ -175,6 +185,6 @@ public class Block implements Serializable {
                 + (transactions.size() == 1 ? " transação)" : " transações)") + (isValid() ? " OK" : " CORROMPIDO");
     }
 
-    // mudou ao passar a guardar várias transações e a raiz de Merkle (#33)
-    private static final long serialVersionUID = 202612150002L;
+    // mudou com a raiz de Merkle (#33) e com o número de transações no hash (#37)
+    private static final long serialVersionUID = 202612190001L;
 }
