@@ -132,6 +132,18 @@ public class TesteMerkle {
                 reaberto.getChain().getInvalidIndex() == bloco.getIndex());
 
         // ------------------------------------------------------------------
+        System.out.println("\n5. REPETIR A ÚLTIMA TRANSAÇÃO DE UM BLOCO (#37)");
+        BlockChain repetida = new ProofOfAuthority(ficheiro).getChain();
+        Block comRepetida = repetida.get(bloco.getIndex());
+        comRepetida.tamper(3, comRepetida.getTransactions().get(2));
+        // o último hash de um nível ímpar junta-se consigo próprio: [a, b, c] e [a, b, c, c] têm a mesma raiz
+        check("a raiz de Merkle das 4 transações é igual à das 3: sozinha não apanha a repetição",
+                comRepetida.getTransactions().size() == 4
+                && new MerkleTree(comRepetida.getTransactions()).getRoot().equals(comRepetida.getMerkleRoot()));
+        check("o número de transações está no hash: getInvalidIndex aponta para o bloco #" + bloco.getIndex(),
+                repetida.getInvalidIndex() == bloco.getIndex());
+
+        // ------------------------------------------------------------------
         System.out.println();
         if (falhas == 0) {
             System.out.println("TODAS AS VERIFICAÇÕES PASSARAM");

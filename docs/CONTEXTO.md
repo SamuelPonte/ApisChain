@@ -22,7 +22,7 @@ A versão completa (árvore de Merkle, 4 nós simulados, regras de negócio, fra
 ## Decisões em vigor
 - Java, projeto NetBeans (Ant), compilado para Java 17. Interface Swing com `.form` do NetBeans, como nas aulas.
 - Hash SHA3-256 em Base64; assinaturas SHA3-256withRSA.
-- Um bloco guarda várias transações em Base64 e a raiz da árvore de Merkle delas; o hash do bloco usa a raiz (#33). A `MerkleTree` vem do `Distributed_2025` do professor, com SHA3-256 e duas correções (último elemento de um nível ímpar e `isValid`). O consenso verifica cada transação contra a cadeia mais as já aceites para o bloco; as recusadas ficam de fora. Sem nonce nem dificuldade (não há mineração).
+- Um bloco guarda várias transações em Base64 e a raiz da árvore de Merkle delas; o hash do bloco usa a raiz (#33) e o número de transações, para apanhar a última repetida (#37). A `MerkleTree` vem do `Distributed_2025` do professor, com SHA3-256 e duas correções (último elemento de um nível ímpar e `isValid`). O consenso verifica cada transação contra a cadeia mais as já aceites para o bloco; as recusadas ficam de fora. Sem nonce nem dificuldade (não há mineração).
 - Consenso Proof of Authority com votação. As autoridades (DGAV, Laboratório e DOP) estão declaradas no bloco de génese. O proponente roda (o bloco n é proposto pela autoridade n módulo 3), verifica as regras, cria o bloco e assina o hash; as outras confirmam que o bloco está íntegro e assinado pelo proponente e votam (assinam o hash). O bloco entra com 2 assinaturas em 3; a do proponente conta como uma.
 - Pressuposto: as autoridades não mentem de propósito (sem nós bizantinos). PBFT fica como evolução e exige pelo menos 4 validadores (3f + 1).
 - Uma só cadeia, num só computador: as chaves privadas das três autoridades estão no mesmo computador para poderem assinar. Na Fase 3 cada autoridade fica no seu nó, só com a sua chave (#11).
@@ -55,7 +55,7 @@ A versão simples está no `main` desde o PR #32 (cerca de 3 400 linhas); compil
 - `apischain.transactions`: `Transaction` (abstrata e assinada), `GenesisTx`, `Authority`, `IssueCredentialTx`, `RevokeTx`.
 - `apischain.service`: `ApisChain` (emitir, revogar, verificar; cria as autoridades e a génese na primeira vez) e `ApisChainServices` (consultas à cadeia e regras dos validadores, como o DigitalIDServices do professor).
 - `apischain.gui`: `LoginFrame` (Entrar, Criar chaves, Consumidor; é o `main.class`) e `ApisChainGUI` (Credenciais, Verificar, Blockchain). O consenso corre noutra thread e o ecrã atualiza com `SwingUtilities.invokeLater`.
-- `apischain.test`: `TesteApisChain` (génese, registos, lote, análise e certificado, rotação e assinaturas, verificação, análise alterada fora da cadeia, revogação, gravar e reabrir), `TesteIdentidade` e `TesteMerkle` (árvore, blocos com várias transações, prova de Merkle, bloco adulterado; 22 verificações).
+- `apischain.test`: `TesteApisChain` (génese, registos, lote, análise e certificado, rotação e assinaturas, verificação, análise alterada fora da cadeia, revogação, gravar e reabrir), `TesteIdentidade` e `TesteMerkle` (árvore, blocos com várias transações, prova de Merkle, bloco adulterado, última transação repetida; 24 verificações).
 
 Demonstração: palavra-passe das autoridades `abelha2026`; apagar a pasta `data/` antes de cada ensaio. A interface não tem botão para adulterar: para mostrar a deteção de uma análise alterada, correr o `TesteApisChain` (secção 6).
 
