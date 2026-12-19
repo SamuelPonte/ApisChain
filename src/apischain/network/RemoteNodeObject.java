@@ -126,9 +126,12 @@ public class RemoteNodeObject extends UnicastRemoteObject implements RemoteNodeI
 
     @Override
     public void addNode(RemoteNodeInterface node) throws RemoteException {
-        // 1. o próprio nó não entra na lista; um nó que já conhece também não
+        // 1. o próprio nó não entra na lista; um nó que já conhece também não.
+        //    O put devolve a referência antiga: se for a mesma, já se conhecia e pára aqui.
+        //    Se for outra, o nó reiniciou no mesmo endereço e fica a nova (com o
+        //    putIfAbsent ficava a antiga e ele deixava de receber o que se propaga)
         String nodeAddress = node.getAdress();
-        if (nodeAddress.equals(address) || network.putIfAbsent(nodeAddress, node) != null) {
+        if (nodeAddress.equals(address) || node.equals(network.put(nodeAddress, node))) {
             return;
         }
         // 2. receber as transações pendentes que o nó novo já tem

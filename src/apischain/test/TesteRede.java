@@ -18,6 +18,7 @@ import apischain.transactions.Transaction;
 import apischain.utils.RMI;
 import apischain.utils.SecurityUtils;
 import java.nio.file.Files;
+import java.rmi.Naming;
 import java.security.PrivateKey;
 import java.util.Map;
 
@@ -130,6 +131,23 @@ public class TesteRede {
         remote(a).addTransaction(lote);
         check("depois do registo, a mesma transação é aceite e chega a todos", a.getTransactions().size() == 3
                 && c.getTransactions().size() == 3 && d.getTransactions().size() == 3);
+
+        // ------------------------------------------------------------------
+        System.out.println("\n7. UM NÓ REINICIA NO MESMO ENDEREÇO");
+        // o D desliga-se e volta logo, antes de alguém dar pela falta dele: o A ainda
+        // tem a referência antiga do D na lista
+        RMI.stopRemoteObject(d);
+        RemoteNodeObject d2 = new RemoteNodeObject(20104, chain, null);
+        // o registo RMI da porta 20104 ainda existe neste programa: basta trocar o objeto
+        // (num computador a sério o D2 seria outro programa e usava o startRemoteObject)
+        Naming.rebind(d2.getAdress(), d2);
+        d2.addNode(remote(a));
+        RevokeTx t3 = new RevokeTx(dgav.getDid(), "AP-0006", "teste 3");
+        t3.sign(kDgav);
+        remote(a).addTransaction(t3);
+        check("o A trocou a referência antiga pela nova: a transação chega ao D que reiniciou",
+                d2.getTransactions().stream().anyMatch(tx -> tx.getSignature().equals(t3.getSignature())));
+        check("o D continua na lista do A", a.getNetworkAddresses().contains(d2.getAdress()));
 
         // ------------------------------------------------------------------
         System.out.println();
