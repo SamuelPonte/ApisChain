@@ -9,9 +9,12 @@ import apischain.identity.CredentialType;
 import apischain.identity.DigitalID;
 import apischain.identity.Role;
 import apischain.service.ApisChain;
+import apischain.utils.RMI;
 import java.io.File;
 import java.nio.file.Files;
 import java.security.PrivateKey;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
@@ -66,17 +69,17 @@ public class TesteServicoRede {
         PrivateKey kLab = DigitalID.loadPrivateKey(ApisChain.LAB, ApisChain.PASSWORD, keys);
         PrivateKey kDop = DigitalID.loadPrivateKey(ApisChain.DOP, ApisChain.PASSWORD, keys);
 
-        boolean semCadeia = false;
-        try {
-            new ApisChain(pasta, lab, kLab, 20200, "");
-        } catch (Exception e) {
-            semCadeia = true;
-        }
-        check("um nó sem cadeia e sem endereço para se ligar é recusado", semCadeia);
-
         ApisChain nDgav = new ApisChain(pasta, dgav, kDgav, 20201, "");
         String enderecoDgav = nDgav.getNode().getAdress();
+
+        // um arranque que falha não pode deixar a porta ocupada (revisão do #42)
+        String erro1 = arranqueFalhado(pasta, lab, kLab, 20202, "");
+        check("um nó sem cadeia e sem endereço para se ligar é recusado", erro1 != null);
+        String erro2 = arranqueFalhado(pasta, lab, kLab, 20202, RMI.getRemoteName("127.0.0.1", 20299, "apischain"));
+        check("ligar a um nó que não existe falha, mas não por a porta estar ocupada",
+                erro2 != null && !erro2.contains("in use"));
         ApisChain nLab = new ApisChain(pasta, lab, kLab, 20202, enderecoDgav);
+        check("à terceira tentativa a mesma porta arranca o nó", nLab.getChain().getSize() == 1);
         ApisChain nDop = new ApisChain(pasta, dop, kDop, 20203, nLab.getNode().getAdress());
         check("o Laboratório e o DOP recebem o bloco 0 ao ligar-se", nLab.getChain().getSize() == 1
                 && nDop.getChain().getSize() == 1);
@@ -107,6 +110,29 @@ public class TesteServicoRede {
         String lote = nJoao.issue(joao, kJoao, CredentialType.LOTE, apiario, "", Map.of("kg", "340"));
         check("o lote, emitido no nó do apicultor, chega a todos", esperar(() -> todosTem(todos, lote)));
 
+        check("o id do lote leva o início do DID do apicultor: " + lote,
+                lote.equals("LOTE-" + joao.getDid().substring(9, 15) + "-0001"));
+
+        // dois apicultores emitem um lote ao mesmo tempo (revisão do #42)
+        DigitalID maria = DigitalID.create("maria", Role.APICULTOR, "maria2026", keys);
+        PrivateKey kMaria = DigitalID.loadPrivateKey("maria", "maria2026", keys);
+        String ap2 = nDgav.issue(dgav, kDgav, CredentialType.REGISTO_APICULTOR, maria.getDid(),
+                maria.getPublicKeyBase64(), Map.of("nome", "Maria (fictícia)"));
+        String apiario2 = nDgav.issue(dgav, kDgav, CredentialType.REGISTO_APIARIO, maria.getDid(), "",
+                Map.of("local", "Serra da Lousã"));
+        check("a Maria e o apiário dela entram na cadeia", esperar(() -> todosTem(todos, ap2) && todosTem(todos, apiario2)));
+        ApisChain nMaria = new ApisChain(pasta, maria, kMaria, 20206, enderecoDgav);
+        List<String> lotes = Collections.synchronizedList(new ArrayList<>());
+        Thread t1 = new Thread(() -> lotes.add(emitir(nJoao, joao, kJoao, apiario)));
+        Thread t2 = new Thread(() -> lotes.add(emitir(nMaria, maria, kMaria, apiario2)));
+        t1.start();
+        t2.start();
+        t1.join();
+        t2.join();
+        check("emitidos ao mesmo tempo, os dois lotes têm ids diferentes: " + lotes,
+                lotes.size() == 2 && !lotes.contains(null) && !lotes.get(0).equals(lotes.get(1)));
+        check("e os dois entram na cadeia", esperar(() -> todosTem(todos, lotes.get(0)) && todosTem(todos, lotes.get(1))));
+
         String analise = nLab.issue(lab, kLab, CredentialType.ANALISE_LOTE, lote, "", Map.of("humidade", "17.2%"));
         String cert = nDop.issue(dop, kDop, CredentialType.CERTIFICADO_ORIGEM, lote, "",
                 Map.of("denominacao", "Mel da Serra de Tomar DOP (fictícia)"));
@@ -131,12 +157,26 @@ public class TesteServicoRede {
         check("pede-as aos outros nós, confirma os hashes com a cadeia e o lote é AUTÊNTICO",
                 resultado.get(0).startsWith("AUTÊNTICO") && resultado.size() == 4);
 
+        // os registos têm dados pessoais: não se entregam a outros nós (revisão do #42)
+        check("getCredential não entrega registos de apicultor nem de apiário",
+                nDgav.getNode().getCredential(ap) == null && nDgav.getNode().getCredential(apiario) == null);
+        check("getCredential entrega lotes, análises e certificados", nJoao.getNode().getCredential(lote) != null
+                && nLab.getNode().getCredential(analise) != null && nDop.getNode().getCredential(cert) != null);
+
+        // o nó do DOP desliga-se: o certificado não está em mais nenhum nó (revisão do #42)
+        nDop.getNode().stopConsensus();
+        RMI.stopRemoteObject(nDop.getNode());
+        List<String> semDop = nConsumidor.verify(lote);
+        semDop.forEach(l -> System.out.println("     " + l));
+        check("com o emissor desligado, um lote bom não aparece como falso: NÃO FOI POSSÍVEL VERIFICAR",
+                semDop.get(0).startsWith("NÃO FOI POSSÍVEL VERIFICAR") && String.join("\n", semDop).contains("SEM DADOS"));
+
         // um nó que altera a credencial que guarda não engana o consumidor
         nLab.getOffChain().tamper(analise, "humidade", "15.0%");
         nJoao.getOffChain().tamper(lote, "kg", "999");
         List<String> alterado = nConsumidor.verify(lote);
         alterado.forEach(l -> System.out.println("     " + l));
-        check("uma credencial alterada fora da cadeia é detetada (o hash não coincide)",
+        check("uma credencial alterada fora da cadeia é detetada (o hash não coincide), mesmo com outra por verificar",
                 alterado.get(0).startsWith("NÃO CONFIAR") && String.join("\n", alterado).contains("ALTERADA"));
 
         // ------------------------------------------------------------------
@@ -148,6 +188,32 @@ public class TesteServicoRede {
         }
         // as threads do RMI ficam à espera de chamadas: é preciso terminar o programa
         System.exit(falhas == 0 ? 0 : 1);
+    }
+
+    /**
+     * Tenta arrancar um nó que deve falhar.
+     *
+     * @return a mensagem de erro, ou null se arrancou
+     */
+    private static String arranqueFalhado(String pasta, DigitalID id, PrivateKey key, int porta, String ligarA) {
+        try {
+            new ApisChain(pasta, id, key, porta, ligarA);
+            return null;
+        } catch (Exception e) {
+            return String.valueOf(e.getMessage()) + " " + e;
+        }
+    }
+
+    /**
+     * Um apicultor emite um lote (numa thread; devolve null se falhar).
+     */
+    private static String emitir(ApisChain no, DigitalID apicultor, PrivateKey key, String apiario) {
+        try {
+            return no.issue(apicultor, key, CredentialType.LOTE, apiario, "", Map.of("kg", "100"));
+        } catch (Exception e) {
+            System.out.println("     erro: " + e.getMessage());
+            return null;
+        }
     }
 
     /**

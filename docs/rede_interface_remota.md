@@ -38,7 +38,7 @@ O `NodeListener` tem mais um aviso, `onBlock(Block)`, quando entra um bloco.
 | Método | O que faz |
 |---|---|
 | `int getChainSize()` | número de blocos deste nó. O `connect` e o `sync` usam-no para só pedirem a cadeia toda (`getBlockChain`) quando a do outro nó é maior |
-| `Credential getCredential(String id)` | a credencial completa que este nó guarda fora da cadeia (a do emissor), ou `null`. Quem a pede só a aceita se o hash for o que está na cadeia, por isso não precisa de confiar neste nó |
+| `Credential getCredential(String id)` | a credencial completa que este nó guarda fora da cadeia (a do emissor), ou `null`. Só lotes, análises e certificados: os registos têm dados pessoais. Quem a pede só a aceita se o hash for o que está na cadeia e a assinatura for do emissor, por isso não precisa de confiar neste nó |
 
 A aplicação (`LoginFrame` e `ApisChainGUI`) arranca um nó por interveniente através do `ApisChain` em modo rede, como no exemplo acima. O `ApisChain` é o `NodeListener` do nó e passa os avisos à janela. Também instala o `TimeoutSocketFactory` nos nós que não votam.
 

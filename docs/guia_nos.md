@@ -19,9 +19,9 @@ java -jar dist/ApisChain.jar
 1. **Génese (uma só vez).** Na primeira janela, separador Génese, carregar em Criar génese.
 2. **DGAV.** Separador Entrar: nome `DGAV`, porta `20101`, "Ligar a" vazio. A barra de baixo mostra o endereço deste computador, por exemplo `//192.168.1.72:20101/apischain`.
 3. **Laboratório e DOP.** Uma janela cada: nome `Laboratorio` (porta `20102`) e `Certificador-DOP` (porta `20103`), "Ligar a" com o endereço da DGAV.
-4. **Apicultor.** Numa janela nova, separador Criar chaves (por exemplo `joao`). Depois, na janela da DGAV, emitir `REGISTO_APICULTOR` com titular `joao` e `REGISTO_APIARIO` com titular `joao`. Na janela do apicultor, entrar como `joao` (porta `20104`, ligar à DGAV) e emitir o `LOTE` com titular `APIARIO-0001`.
-5. **Análise e certificado.** No Laboratório, `ANALISE_LOTE` com titular `LOTE-0001`; no DOP, `CERTIFICADO_ORIGEM` com titular `LOTE-0001`.
-6. **Consumidor.** Numa janela nova, porta `20105`, "Ligar a" com o endereço de qualquer nó, botão Consumidor. Separador Verificar: `LOTE-0001`.
+4. **Apicultor.** Numa janela nova, separador Criar chaves (por exemplo `joao`). Depois, na janela da DGAV, emitir `REGISTO_APICULTOR` com titular `joao` e `REGISTO_APIARIO` com titular `joao`. Na janela do apicultor, entrar como `joao` (porta `20104`, ligar à DGAV) e emitir o `LOTE` com titular `APIARIO-0001`. O id do lote aparece na barra de baixo e leva o início do DID do apicultor, por exemplo `LOTE-AD1xOD-0001` (assim dois apicultores nunca geram o mesmo id).
+5. **Análise e certificado.** No Laboratório, `ANALISE_LOTE` com titular igual ao id do lote; no DOP, `CERTIFICADO_ORIGEM` com o mesmo titular.
+6. **Consumidor.** Numa janela nova, porta `20105`, "Ligar a" com o endereço de qualquer nó, botão Consumidor. Separador Verificar: o id do lote. O resultado é AUTÊNTICO, NÃO CONFIAR (alguma credencial falsa, alterada ou revogada) ou NÃO FOI POSSÍVEL VERIFICAR (o nó de um emissor está desligado e mais nenhum nó tem essa credencial).
 
 Emitir não espera pelo bloco: a barra de baixo diz "pendente" e, quando o bloco chega (menos de um segundo), "confirmada no bloco #n". O separador Blockchain de todas as janelas atualiza-se sozinho.
 

@@ -111,8 +111,9 @@ public interface RemoteNodeInterface extends Remote {
 
     /**
      * Credencial completa que este nó guarda fora da cadeia (a do emissor).
+     * Só lotes, análises e certificados: os registos têm dados pessoais.
      * Quem a pede não precisa de confiar neste nó: só a aceita se o hash dela
-     * for o que está na cadeia (#12).
+     * for o que está na cadeia e a assinatura for do emissor (#12).
      *
      * @param id id da credencial
      * @return a credencial, ou null se este nó não a tiver

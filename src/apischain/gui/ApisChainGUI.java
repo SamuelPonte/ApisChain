@@ -330,7 +330,6 @@ public class ApisChainGUI extends javax.swing.JFrame implements NodeListener {
         jLabel9.setText("Id do lote ou da credencial");
         pnlVerifyForm.add(jLabel9);
 
-        txtVerifyId.setText("LOTE-0001");
         pnlVerifyForm.add(txtVerifyId);
 
         btVerify.setText("Verificar");

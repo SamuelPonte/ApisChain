@@ -12,6 +12,7 @@ import apischain.core.Block;
 import apischain.core.BlockChain;
 import apischain.core.Vote;
 import apischain.identity.Credential;
+import apischain.identity.CredentialType;
 import apischain.identity.OffChainStore;
 import apischain.service.ApisChainServices;
 import apischain.transactions.Transaction;
@@ -316,7 +317,14 @@ public class RemoteNodeObject extends UnicastRemoteObject implements RemoteNodeI
     public Credential getCredential(String id) throws RemoteException {
         // pela rede segue uma cópia; quem pede confirma o hash com o da cadeia
         OffChainStore store = offChain;
-        return store == null ? null : store.get(id);
+        Credential c = store == null ? null : store.get(id);
+        // só se entregam lotes, análises e certificados: os registos têm dados
+        // pessoais e ids seguidos, e qualquer nó podia pedi-los um a um (RGPD)
+        if (c == null || c.getType() == CredentialType.REGISTO_APICULTOR
+                || c.getType() == CredentialType.REGISTO_APIARIO) {
+            return null;
+        }
+        return c;
     }
 
     /**

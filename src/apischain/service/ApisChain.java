@@ -144,17 +144,24 @@ public class ApisChain implements NodeListener {
         TimeoutSocketFactory.install();
         // 5. publicar o nó e ligá-lo à rede (o connect traz a cadeia e verifica-a)
         this.node = new RemoteNodeObject(port, poa, this);
-        node.setOffChain(offChain);
-        RMI.startRemoteObject(node, node.getAdress());
-        if (connectTo != null && !connectTo.isBlank()) {
-            node.connect(connectTo.trim());
-        } else if (poa.getChain().getSize() == 0) {
+        try {
+            node.setOffChain(offChain);
+            RMI.startRemoteObject(node, node.getAdress());
+            if (connectTo != null && !connectTo.isBlank()) {
+                node.connect(connectTo.trim());
+            } else if (poa.getChain().getSize() == 0) {
+                throw new Exception("Este nó ainda não tem a cadeia: indique o endereço de um nó que a tenha");
+            }
+            // 6. as autoridades começam a propor blocos
+            if (authority) {
+                node.startConsensus(RemoteNodeObject.TIMEOUT);
+            }
+        } catch (Exception ex) {
+            // o arranque falhou: retirar o nó E o registo RMI, para a porta poder
+            // ser usada outra vez (senão a segunda tentativa dá "ObjID already in use")
             RMI.stopRemoteObject(node);
-            throw new Exception("Este nó ainda não tem a cadeia: indique o endereço de um nó que a tenha");
-        }
-        // 6. as autoridades começam a propor blocos
-        if (authority) {
-            node.startConsensus(RemoteNodeObject.TIMEOUT);
+            RMI.stopRegistry(port);
+            throw ex;
         }
     }
 
@@ -224,7 +231,7 @@ public class ApisChain implements NodeListener {
     public synchronized String issue(DigitalID issuer, PrivateKey key, CredentialType type, String subject,
             String subjectKey, Map<String, String> data) throws Exception {
         // 1. credencial completa, assinada pelo emissor
-        String id = nextId(type);
+        String id = nextId(type, issuer.getDid());
         Credential c = new Credential(id, type, issuer.getDid(), subject, data);
         c.sign(key);
         // 2. transação com o hash da credencial, assinada pelo emissor
@@ -279,7 +286,8 @@ public class ApisChain implements NodeListener {
      */
     public synchronized List<String> verify(String id) {
         List<String> lines = new ArrayList<>();
-        boolean ok = true;
+        boolean ok = true;          // nenhuma falha
+        boolean complete = true;    // todas as credenciais completas foram encontradas
         try {
             BlockChain chain = poa.getChain();
             // 1. a cadeia está íntegra?
@@ -300,7 +308,15 @@ public class ApisChain implements NodeListener {
             }
             // 3. verificar cada uma
             for (IssueCredentialTx tx : list) {
-                Credential c = findCredential(tx);
+                Credential c = findCredential(tx, chain);
+                // sem a credencial completa (o nó do emissor pode estar desligado) não se
+                // pode dizer que é falsa: fica por verificar (a não ser que esteja revogada)
+                if (c == null && !ApisChainServices.isRevoked(tx.getCredentialId(), chain)) {
+                    lines.add("SEM DADOS: " + tx.getCredentialType() + " " + tx.getCredentialId()
+                            + ": a credencial completa não está em nenhum nó ligado (o emissor pode estar desligado)");
+                    complete = false;
+                    continue;
+                }
                 String problem = check(tx, c, chain);
                 if (problem == null) {
                     lines.add("OK: " + tx.getCredentialType() + " " + tx.getCredentialId()
@@ -315,7 +331,14 @@ public class ApisChain implements NodeListener {
             lines.add("FALHA: não foi possível verificar: " + ex.getMessage());
             ok = false;
         }
-        lines.add(0, ok ? "AUTÊNTICO: " + id : "NÃO CONFIAR: " + id);
+        // três resultados: uma falha pesa mais do que uma credencial que não se encontrou
+        if (!ok) {
+            lines.add(0, "NÃO CONFIAR: " + id);
+        } else if (!complete) {
+            lines.add(0, "NÃO FOI POSSÍVEL VERIFICAR: " + id);
+        } else {
+            lines.add(0, "AUTÊNTICO: " + id);
+        }
         return lines;
     }
 
@@ -352,12 +375,13 @@ public class ApisChain implements NodeListener {
     /**
      * Credencial completa de uma transação. Primeiro neste nó; em rede, se não a
      * tiver (por exemplo, o consumidor), pede-a aos outros nós (#12). Não é
-     * preciso confiar em quem responde: prefere-se a que tem o hash da cadeia, e
-     * o check recusa qualquer outra.
+     * preciso confiar em quem responde: prefere-se a que tem o hash da cadeia e a
+     * assinatura do emissor (o hash não cobre a assinatura), e o check recusa
+     * qualquer outra.
      *
      * @return a credencial, ou null se nenhum nó a tiver
      */
-    private Credential findCredential(IssueCredentialTx tx) {
+    private Credential findCredential(IssueCredentialTx tx, BlockChain chain) {
         Credential found = offChain.get(tx.getCredentialId());
         if (found != null || node == null) {
             return found;
@@ -366,7 +390,7 @@ public class ApisChain implements NodeListener {
             for (RemoteNodeInterface other : node.getNetwork()) {
                 try {
                     Credential c = other.getCredential(tx.getCredentialId());
-                    if (c != null && c.getHash().equals(tx.getCredentialHash())) {
+                    if (c != null && c.getHash().equals(tx.getCredentialHash()) && isSignedByIssuer(c, tx, chain)) {
                         return c;
                     }
                     if (c != null) {
@@ -383,11 +407,27 @@ public class ApisChain implements NodeListener {
     }
 
     /**
-     * Próximo id livre de um tipo: AP-0001, APIARIO-0001, LOTE-0001, AN-0001, DOP-0001.
+     * A credencial foi assinada pelo emissor da transação, com a chave que está na cadeia?
+     */
+    private static boolean isSignedByIssuer(Credential c, IssueCredentialTx tx, BlockChain chain) {
+        try {
+            String key = ApisChainServices.getPublicKey(tx.getAuthor(), chain);
+            return key != null && c.getIssuer().equals(tx.getAuthor())
+                    && c.isSignatureValid(SecurityUtils.publicKeyFromBase64(key));
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
+    /**
+     * Próximo id livre de um tipo: AP-0001, APIARIO-0001, LOTE-xxxxxx-0001, AN-0001, DOP-0001.
+     * O lote leva os primeiros 6 carateres do DID do apicultor: há vários apicultores
+     * e, em rede, dois podiam emitir ao mesmo tempo e ficar com o mesmo id (um seria
+     * recusado e ficava pendente para sempre). Os outros tipos têm um só emissor.
      * Em rede, um id também está ocupado se ainda estiver pendente (emitido
      * aqui e à espera do bloco, ou pendente na rede).
      */
-    private String nextId(CredentialType type) throws Exception {
+    private String nextId(CredentialType type, String issuerDid) throws Exception {
         String prefix;
         switch (type) {
             case REGISTO_APICULTOR:
@@ -397,7 +437,8 @@ public class ApisChain implements NodeListener {
                 prefix = "APIARIO-";
                 break;
             case LOTE:
-                prefix = "LOTE-";
+                // did:apis:hGMds8jxbXW6vFgd -> LOTE-hGMds8-
+                prefix = "LOTE-" + issuerDid.substring(issuerDid.lastIndexOf(':') + 1).substring(0, 6) + "-";
                 break;
             case ANALISE_LOTE:
                 prefix = "AN-";
