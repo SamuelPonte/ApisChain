@@ -12,17 +12,20 @@ import apischain.core.BlockChain;
 import apischain.identity.CredentialType;
 import apischain.identity.DigitalID;
 import apischain.identity.Role;
+import apischain.network.NodeListener;
 import apischain.service.ApisChain;
 import apischain.transactions.Transaction;
 import java.io.File;
 import java.security.PrivateKey;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import javax.swing.DefaultListModel;
-import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
@@ -34,7 +37,13 @@ import javax.swing.SwingUtilities;
  * 1. Credenciais: emitir os tipos que o papel de quem entrou pode emitir e,
  *    só para a DGAV, revogar (o consumidor não tem este separador);
  * 2. Verificar: verificar um lote ou uma credencial (sem chave);
- * 3. Blockchain: os blocos da cadeia, como o explorador do DigitalIDui.
+ * 3. Blockchain: os blocos da cadeia, como o explorador do DigitalIDui;
+ * 4. Rede: o endereço deste nó, os nós ligados e as transações pendentes (#12).
+ *
+ * Em rede (#12), emitir não espera pelo bloco: a credencial fica pendente e
+ * passa a confirmada quando o nó avisa que chegou um bloco (onBlock). Esta
+ * janela é o NodeListener do nó: os avisos chegam nas threads do RMI, por isso
+ * o ecrã só é mexido dentro de SwingUtilities.invokeLater.
  *
  * Como no professor, as operações que escrevem na cadeia correm numa thread
  * nova e o ecrã é atualizado com SwingUtilities.invokeLater, para a janela
@@ -42,24 +51,23 @@ import javax.swing.SwingUtilities;
  *
  * O desenho da janela está em ApisChainGUI.form (editor do NetBeans).
  */
-public class ApisChainGUI extends javax.swing.JFrame {
+public class ApisChainGUI extends javax.swing.JFrame implements NodeListener {
 
     private final ApisChain apisChain;  // serviço
     private final DigitalID myId;       // quem entrou (null no consumidor)
     private final PrivateKey myKey;     // chave privada de quem entrou (null no consumidor)
-    private final JFrame login;         // ecrã de entrada, para onde se volta
+    // credenciais emitidas aqui que ainda não estão num bloco (a thread do RMI também lê)
+    private final Set<String> pending = ConcurrentHashMap.newKeySet();
 
     /**
-     * @param apisChain serviço
+     * @param apisChain serviço, com o nó deste interveniente
      * @param myId identidade de quem entrou (null para o consumidor)
      * @param myKey chave privada de quem entrou (null para o consumidor)
-     * @param login ecrã de entrada
      */
-    public ApisChainGUI(ApisChain apisChain, DigitalID myId, PrivateKey myKey, JFrame login) {
+    public ApisChainGUI(ApisChain apisChain, DigitalID myId, PrivateKey myKey) {
         this.apisChain = apisChain;
         this.myId = myId;
         this.myKey = myKey;
-        this.login = login;
         initComponents();
         // 1. quem tem a sessão aberta
         lblSession.setText(myId == null ? "Sessão: consumidor (sem chave)" : "Sessão: " + myId);
@@ -72,6 +80,9 @@ public class ApisChainGUI extends javax.swing.JFrame {
             pnlRevoke.setVisible(myId.getRole() == Role.DGAV);
         }
         updateChain();
+        updateNetwork();
+        // 3. a partir daqui os avisos do nó chegam a esta janela
+        apisChain.setListener(this);
         setLocationRelativeTo(null);
     }
 
@@ -105,6 +116,75 @@ public class ApisChainGUI extends javax.swing.JFrame {
                     : "Cadeia CORROMPIDA no bloco #" + chain.getInvalidIndex());
         }
         lstBlockChain.setModel(model);
+    }
+
+    /**
+     * Mostra o endereço deste nó, os nós ligados e as transações pendentes.
+     */
+    private void updateNetwork() {
+        if (apisChain.getNode() == null) {
+            lblNetwork.setText("Modo local: sem rede");
+            return;
+        }
+        DefaultListModel<String> model = new DefaultListModel<>();
+        for (String address : apisChain.getNode().getNetworkAddresses()) {
+            model.addElement(address);
+        }
+        lstNetwork.setModel(model);
+        try {
+            lblNetwork.setText("Este nó: " + apisChain.getNode().getAdress() + " · ligado a " + model.size()
+                    + " nós · " + apisChain.getNode().getTransactions().size() + " transações pendentes");
+        } catch (Exception ex) {
+            lblNetwork.setText("Rede: " + ex.getMessage());
+        }
+    }
+
+    //:::::::::::::::::::: A V I S O S   D O   N Ó ::::::::::::::::::::::
+    // chegam nas threads do RMI: o ecrã só se mexe dentro do invokeLater
+
+    @Override
+    public void onStart(String message) {
+        SwingUtilities.invokeLater(() -> lblStatus.setText(message));
+    }
+
+    @Override
+    public void onConnect(String address) {
+        SwingUtilities.invokeLater(this::updateNetwork);
+    }
+
+    @Override
+    public void onDisconnect(String address) {
+        SwingUtilities.invokeLater(() -> {
+            lblStatus.setText("O nó " + address + " não responde e saiu da rede");
+            updateNetwork();
+        });
+    }
+
+    @Override
+    public void onTransaction(Transaction transaction) {
+        SwingUtilities.invokeLater(this::updateNetwork);
+    }
+
+    @Override
+    public void onBlock(Block block) {
+        SwingUtilities.invokeLater(() -> {
+            // as credenciais emitidas aqui que este bloco trouxe passam a confirmadas
+            Iterator<String> it = pending.iterator();
+            while (it.hasNext()) {
+                String id = it.next();
+                if (apisChain.isConfirmed(id)) {
+                    it.remove();
+                    lblStatus.setText("Credencial " + id + " confirmada no bloco #" + block.getIndex());
+                }
+            }
+            updateChain();
+            updateNetwork();
+        });
+    }
+
+    @Override
+    public void onException(Exception e, String title) {
+        SwingUtilities.invokeLater(() -> lblStatus.setText(title + ": " + e.getMessage()));
     }
 
     /**
@@ -171,6 +251,10 @@ public class ApisChainGUI extends javax.swing.JFrame {
         lstBlockChain = new javax.swing.JList<>();
         jScrollPane5 = new javax.swing.JScrollPane();
         txtBlock = new javax.swing.JTextArea();
+        pnlNetwork = new javax.swing.JPanel();
+        lblNetwork = new javax.swing.JLabel();
+        jScrollPane6 = new javax.swing.JScrollPane();
+        lstNetwork = new javax.swing.JList<>();
         lblStatus = new javax.swing.JLabel();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
@@ -181,7 +265,7 @@ public class ApisChainGUI extends javax.swing.JFrame {
         lblSession.setText("Sessão");
         pnlTop.add(lblSession, java.awt.BorderLayout.CENTER);
 
-        btSwitch.setText("Trocar de interveniente");
+        btSwitch.setText("Sair (desliga o nó)");
         btSwitch.addActionListener(this::btSwitchActionPerformed);
         pnlTop.add(btSwitch, java.awt.BorderLayout.LINE_END);
 
@@ -246,7 +330,6 @@ public class ApisChainGUI extends javax.swing.JFrame {
         jLabel9.setText("Id do lote ou da credencial");
         pnlVerifyForm.add(jLabel9);
 
-        txtVerifyId.setText("LOTE-0001");
         pnlVerifyForm.add(txtVerifyId);
 
         btVerify.setText("Verificar");
@@ -286,6 +369,17 @@ public class ApisChainGUI extends javax.swing.JFrame {
 
         jTabbedPane1.addTab("Blockchain", pnlChain);
 
+        pnlNetwork.setLayout(new java.awt.BorderLayout());
+
+        lblNetwork.setText("Rede");
+        pnlNetwork.add(lblNetwork, java.awt.BorderLayout.PAGE_START);
+
+        jScrollPane6.setViewportView(lstNetwork);
+
+        pnlNetwork.add(jScrollPane6, java.awt.BorderLayout.CENTER);
+
+        jTabbedPane1.addTab("Rede", pnlNetwork);
+
         getContentPane().add(jTabbedPane1, java.awt.BorderLayout.CENTER);
 
         lblStatus.setText(" ");
@@ -295,11 +389,11 @@ public class ApisChainGUI extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     /**
-     * Trocar de interveniente: fecha este painel e volta ao ecrã de entrada.
+     * Sair: o nó é deste programa, por isso termina-o (os outros nós dão pela
+     * falta dele na próxima chamada e tiram-no da lista).
      */
     private void btSwitchActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btSwitchActionPerformed
-        dispose();
-        login.setVisible(true);
+        System.exit(0);
     }//GEN-LAST:event_btSwitchActionPerformed
 
     /**
@@ -327,10 +421,16 @@ public class ApisChainGUI extends javax.swing.JFrame {
                     }
                 }
                 String id = apisChain.issue(myId, myKey, type, did, key, data);
+                // em rede fica pendente até chegar o bloco (onBlock)
+                if (!apisChain.isConfirmed(id)) {
+                    pending.add(id);
+                }
                 // 3. de volta à thread do Swing para mostrar o resultado
                 SwingUtilities.invokeLater(() -> {
-                    lblStatus.setText("Credencial " + id + " emitida");
+                    lblStatus.setText(apisChain.isConfirmed(id) ? "Credencial " + id + " emitida"
+                            : "Credencial " + id + " enviada à rede: pendente até entrar num bloco");
                     updateChain();
+                    updateNetwork();
                     btIssue.setEnabled(true);
                 });
             } catch (Exception ex) {
@@ -352,8 +452,9 @@ public class ApisChainGUI extends javax.swing.JFrame {
             try {
                 apisChain.revoke(myId, myKey, id, reason);
                 SwingUtilities.invokeLater(() -> {
-                    lblStatus.setText("Credencial " + id + " revogada");
+                    lblStatus.setText("Revogação de " + id + " enviada (fica na cadeia quando entrar num bloco)");
                     updateChain();
+                    updateNetwork();
                 });
             } catch (Exception ex) {
                 SwingUtilities.invokeLater(() -> showError(ex));
@@ -419,14 +520,18 @@ public class ApisChainGUI extends javax.swing.JFrame {
     private javax.swing.JScrollPane jScrollPane3;
     private javax.swing.JScrollPane jScrollPane4;
     private javax.swing.JScrollPane jScrollPane5;
+    private javax.swing.JScrollPane jScrollPane6;
     private javax.swing.JTabbedPane jTabbedPane1;
     private javax.swing.JLabel lblChainState;
+    private javax.swing.JLabel lblNetwork;
     private javax.swing.JLabel lblSession;
     private javax.swing.JLabel lblStatus;
     private javax.swing.JList<String> lstBlockChain;
+    private javax.swing.JList<String> lstNetwork;
     private javax.swing.JPanel pnlChain;
     private javax.swing.JPanel pnlCredentials;
     private javax.swing.JPanel pnlIssue;
+    private javax.swing.JPanel pnlNetwork;
     private javax.swing.JPanel pnlRevoke;
     private javax.swing.JPanel pnlTop;
     private javax.swing.JPanel pnlVerify;

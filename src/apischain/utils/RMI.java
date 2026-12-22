@@ -14,7 +14,10 @@ import java.rmi.NotBoundException;
 import java.rmi.Remote;
 import java.rmi.RemoteException;
 import java.rmi.registry.LocateRegistry;
+import java.rmi.registry.Registry;
 import java.rmi.server.UnicastRemoteObject;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Funções para publicar e obter objetos remotos RMI.
@@ -26,9 +29,14 @@ import java.rmi.server.UnicastRemoteObject;
  *
  * Alterações face ao original: comentários em português e retirados os
  * métodos que a ApisChain não usa (getAdressServer, getAdressObjectName,
- * getAdressPort).
+ * getAdressPort). Os registos criados ficam guardados para se poderem fechar
+ * (stopRegistry): sem isso, depois de um arranque falhado, a porta ficava
+ * ocupada até o programa terminar (#12).
  */
 public class RMI {
+
+    // registos RMI criados por este programa, pela porta
+    private static final Map<Integer, Registry> REGISTRIES = new ConcurrentHashMap<>();
 
     /**
      * Endereço RMI de um objeto remoto neste computador.
@@ -83,8 +91,8 @@ public class RMI {
             throws RemoteException, UnknownHostException, MalformedURLException {
         // 1. tirar a porta do endereço (entre o ":" e a última "/")
         String port = address.substring(address.indexOf(":") + 1, address.lastIndexOf("/"));
-        // 2. criar o registo RMI nessa porta
-        LocateRegistry.createRegistry(Integer.parseInt(port));
+        // 2. criar o registo RMI nessa porta (e guardá-lo, para o poder fechar)
+        REGISTRIES.put(Integer.parseInt(port), LocateRegistry.createRegistry(Integer.parseInt(port)));
         // 3. associar o objeto ao endereço
         Naming.rebind(address, remote);
         System.out.println("Objeto remoto " + address + " disponível");
@@ -128,5 +136,22 @@ public class RMI {
      */
     public static void stopRemoteObject(Remote remote) throws RemoteException {
         UnicastRemoteObject.unexportObject(remote, true);
+    }
+
+    /**
+     * Fecha o registo RMI que este programa criou numa porta, para a porta
+     * poder voltar a ser usada.
+     *
+     * @param port porta do registo
+     */
+    public static void stopRegistry(int port) {
+        Registry registry = REGISTRIES.remove(port);
+        if (registry != null) {
+            try {
+                UnicastRemoteObject.unexportObject(registry, true);
+            } catch (RemoteException ex) {
+                // já não estava publicado
+            }
+        }
     }
 }

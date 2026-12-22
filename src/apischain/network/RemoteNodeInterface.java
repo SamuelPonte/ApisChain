@@ -10,6 +10,7 @@ package apischain.network;
 import apischain.core.Block;
 import apischain.core.BlockChain;
 import apischain.core.Vote;
+import apischain.identity.Credential;
 import apischain.transactions.Transaction;
 import java.rmi.Remote;
 import java.rmi.RemoteException;
@@ -96,4 +97,27 @@ public interface RemoteNodeInterface extends Remote {
      * @throws RemoteException erro de comunicação
      */
     BlockChain getBlockChain() throws RemoteException;
+
+    /**
+     * Número de blocos da cadeia deste nó. Serve para saber se vale a pena
+     * pedir a cadeia (getBlockChain envia-a toda pela rede) (#12).
+     *
+     * @return número de blocos
+     * @throws RemoteException erro de comunicação
+     */
+    int getChainSize() throws RemoteException;
+
+    //:::::::::::::::::::: F O R A   D A   C A D E I A ::::::::::::::::::::::
+
+    /**
+     * Credencial completa que este nó guarda fora da cadeia (a do emissor).
+     * Só lotes, análises e certificados: os registos têm dados pessoais.
+     * Quem a pede não precisa de confiar neste nó: só a aceita se o hash dela
+     * for o que está na cadeia e a assinatura for do emissor (#12).
+     *
+     * @param id id da credencial
+     * @return a credencial, ou null se este nó não a tiver
+     * @throws RemoteException erro de comunicação
+     */
+    Credential getCredential(String id) throws RemoteException;
 }

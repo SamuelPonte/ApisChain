@@ -86,7 +86,8 @@ public class TesteApisChain {
         String cert = apis.issue(dop, kDop, CredentialType.CERTIFICADO_ORIGEM, lote, "",
                 Map.of("denominacao", "Mel da Serra de Tomar DOP (fictícia)"));
         check("ids gerados: " + apiario + ", " + lote + ", " + analise + ", " + cert,
-                lote.equals("LOTE-0001") && analise.equals("AN-0001") && cert.equals("DOP-0001"));
+                // o lote leva os 6 primeiros carateres do DID do apicultor (#12)
+                lote.equals("LOTE-" + manuel.getDid().substring(9, 15) + "-0001") && analise.equals("AN-0001") && cert.equals("DOP-0001"));
         check("o apicultor não pode emitir análises", recusa(() -> apis.issue(manuel, kManuel,
                 CredentialType.ANALISE_LOTE, lote, "", Map.of())));
         check("credencial assinada com a chave de outro é recusada", recusa(() -> apis.issue(lab, kDop,

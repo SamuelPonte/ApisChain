@@ -26,7 +26,7 @@
     <Container class="javax.swing.JTabbedPane" name="jTabbedPane1">
       <Properties>
         <Property name="preferredSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
-          <Dimension value="[560, 200]"/>
+          <Dimension value="[620, 270]"/>
         </Property>
       </Properties>
       <Constraints>
@@ -56,7 +56,7 @@
           <Layout class="org.netbeans.modules.form.compat2.layouts.DesignGridLayout">
             <Property name="columns" type="int" value="2"/>
             <Property name="horizontalGap" type="int" value="8"/>
-            <Property name="rows" type="int" value="3"/>
+            <Property name="rows" type="int" value="5"/>
             <Property name="verticalGap" type="int" value="8"/>
           </Layout>
           <SubComponents>
@@ -82,6 +82,23 @@
               <Events>
                 <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btLoginActionPerformed"/>
               </Events>
+            </Component>
+            <Component class="javax.swing.JLabel" name="jLabel7">
+              <Properties>
+                <Property name="text" type="java.lang.String" value="Porta deste n&#xf3;"/>
+              </Properties>
+            </Component>
+            <Component class="javax.swing.JTextField" name="txtPort">
+              <Properties>
+                <Property name="text" type="java.lang.String" value="20101"/>
+              </Properties>
+            </Component>
+            <Component class="javax.swing.JLabel" name="jLabel8">
+              <Properties>
+                <Property name="text" type="java.lang.String" value="Ligar a (vazio s&#xf3; no n&#xf3; da DGAV)"/>
+              </Properties>
+            </Component>
+            <Component class="javax.swing.JTextField" name="txtConnect">
             </Component>
             <Component class="javax.swing.JButton" name="btConsumer">
               <Properties>
@@ -156,6 +173,43 @@
               </Properties>
               <Events>
                 <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btCreateActionPerformed"/>
+              </Events>
+            </Component>
+          </SubComponents>
+        </Container>
+        <Container class="javax.swing.JPanel" name="pnlGenesis">
+          <Properties>
+            <Property name="border" type="javax.swing.border.Border" editor="org.netbeans.modules.form.editors2.BorderEditor">
+              <Border info="org.netbeans.modules.form.compat2.border.TitledBorderInfo">
+                <TitledBorder title="Criar a g&#xe9;nese da rede (uma s&#xf3; vez, na DGAV)"/>
+              </Border>
+            </Property>
+          </Properties>
+          <Constraints>
+            <Constraint layoutClass="org.netbeans.modules.form.compat2.layouts.support.JTabbedPaneSupportLayout" value="org.netbeans.modules.form.compat2.layouts.support.JTabbedPaneSupportLayout$JTabbedPaneConstraintsDescription">
+              <JTabbedPaneConstraints tabName="G&#xe9;nese">
+                <Property name="tabTitle" type="java.lang.String" value="G&#xe9;nese"/>
+              </JTabbedPaneConstraints>
+            </Constraint>
+          </Constraints>
+
+          <Layout class="org.netbeans.modules.form.compat2.layouts.DesignGridLayout">
+            <Property name="columns" type="int" value="1"/>
+            <Property name="rows" type="int" value="2"/>
+            <Property name="verticalGap" type="int" value="8"/>
+          </Layout>
+          <SubComponents>
+            <Component class="javax.swing.JLabel" name="jLabel9">
+              <Properties>
+                <Property name="text" type="java.lang.String" value="&lt;html&gt;Cria as chaves das tr&#xea;s autoridades e o bloco 0, assinado pela DGAV. O hash do bloco 0 fica em data/rede/genesis.hash: todos os n&#xf3;s t&#xea;m de o conhecer.&lt;/html&gt;"/>
+              </Properties>
+            </Component>
+            <Component class="javax.swing.JButton" name="btGenesis">
+              <Properties>
+                <Property name="text" type="java.lang.String" value="Criar g&#xe9;nese"/>
+              </Properties>
+              <Events>
+                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btGenesisActionPerformed"/>
               </Events>
             </Component>
           </SubComponents>
